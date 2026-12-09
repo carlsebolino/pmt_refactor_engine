@@ -13,7 +13,7 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  - group: flask-app-shared
+  - group: pmtt-dev
   - name: pythonVersion
     value: "3.12"
   - name: nodeVersion
@@ -162,7 +162,7 @@ stages:
                 - task: AzureWebApp@1
                   displayName: Deploy to App Service staging slot
                   inputs:
-                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                    azureSubscription: InsightsEngineAzureServiceConnection
                     appType: webAppLinux
                     appName: $(azureWebAppName)
                     deployToSlotOrASE: true
@@ -175,7 +175,7 @@ stages:
                 - task: AzureCLI@2
                   displayName: Record deployed Git revision on staging
                   inputs:
-                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                    azureSubscription: InsightsEngineAzureServiceConnection
                     scriptType: bash
                     scriptLocation: inlineScript
                     inlineScript: |
@@ -214,7 +214,7 @@ stages:
           - task: AzureCLI@2
             displayName: Compare staging and main Git trees
             inputs:
-              azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+              azureSubscription: InsightsEngineAzureServiceConnection
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
@@ -265,7 +265,7 @@ stages:
                 - task: AzureAppServiceManage@0
                   displayName: Swap staging slot with production
                   inputs:
-                    azureSubscription: YOUR-AZURE-SERVICE-CONNECTION
+                    azureSubscription: InsightsEngineAzureServiceConnection
                     Action: Swap Slots
                     WebAppName: $(azureWebAppName)
                     ResourceGroupName: $(azureResourceGroup)
