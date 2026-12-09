@@ -148,7 +148,7 @@ stages:
     jobs:
       - deployment: DeployStagingSlot
         displayName: Deploy staging slot
-        environment: flask-development
+        environment: gf-pmtt-development
         strategy:
           runOnce:
             deploy:
@@ -255,7 +255,7 @@ stages:
       - deployment: SwapProduction
         displayName: Promote staging to production
         dependsOn: VerifyStagingRevision
-        environment: flask-production
+        environment: gf-pmtt-production
         strategy:
           runOnce:
             deploy:
