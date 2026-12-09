@@ -1,6 +1,6 @@
 import "./styles/main.scss";
 
-const THEME_KEY = "flask-starter-theme";
+const THEME_KEY = "GF-PMTT-theme";
 const LIGHT_THEME = "light";
 const DARK_THEME = "dark";
 

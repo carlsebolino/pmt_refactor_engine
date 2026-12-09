@@ -38,12 +38,7 @@ needed if Windows cannot find a newly installed program.
 
 1. Open Visual Studio Code.
 2. Select **File → Open Folder**.
-3. Choose this folder:
-
-   ```text
-   C:\Users\Lenovo Legion\dev_env\flask-snowflake-barebones
-   ```
-
+3. Find the project folder
 4. Select **Yes, I trust the authors** if Visual Studio Code asks whether you trust the folder.
 5. Select **Install** if Visual Studio Code offers recommended extensions.
 
@@ -157,7 +152,7 @@ finish without a red error message. They check formatting, tests, and the produc
 Jinja templates are the `.html` files under `app/templates`. The recommended VS Code extension
 formats them when you save. You can also select **Terminal → Run Task → Format: Jinja templates**.
 
-For save formatting to work, open the `flask-snowflake-barebones` folder itself in VS Code, not the
+For save formatting to work, open the `GF_PMTT` folder itself in VS Code, not the
 parent `dev_env` folder. Install the extensions VS Code recommends, then run **Developer: Reload
 Window** once. Open a file such as `app/templates/index.html` and look at the lower-right corner: the
 language must say **Jinja HTML**, and the formatter status should show **djLint**. If it says
