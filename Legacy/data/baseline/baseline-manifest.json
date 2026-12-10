@@ -1,0 +1,12 @@
+{
+  "sourceFileName": "SAM_Export_04272026022750_deduplicated.xlsx",
+  "sourceSha256": "bd0170cc0135d58322783fe6740757c478e1fcfc2d6872e38ee1c85a3a29dcce",
+  "sourceRowCount": 4490,
+  "canonicalActivityCount": 2003,
+  "skippedDuplicateCount": 2487,
+  "failedCount": 0,
+  "canonicalizationPolicy": "First occurrence per legacy activity ID is operational; later rows are retained in LegacyImportRows.",
+  "sqliteSchemaVersion": ["001_initial.sql"],
+  "generatedAtUtc": "2026-11-30T12:49:01.774Z",
+  "baselineSha256": "9a523f1b06088af904e4618bf2d017376edcbefd162528dd6cf438e46db3fca3"
+}

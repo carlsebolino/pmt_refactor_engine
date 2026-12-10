@@ -3,7 +3,13 @@ import globals from "globals";
 
 export default [
   {
-    ignores: [".venv/**", "app/static/dist/**", "node_modules/**"],
+    ignores: [
+      ".venv/**",
+      "app/static/dist/**",
+      "node_modules/**",
+      "Legacy/**",
+      "Grundfos_Design_Manual/**",
+    ],
   },
   js.configs.recommended,
   {

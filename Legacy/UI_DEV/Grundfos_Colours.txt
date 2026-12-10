@@ -1,0 +1,42 @@
+Headlines and Text
+
+Dark Blue: #11497B
+Primary Blue: #126AF3
+Light Blue: #47A6FF
+White: #FFFFFF
+Black: #000000
+
+Backgrounds
+
+Ice Grey: #E9F1F7
+Pale Green: #E7F1E7
+Warm Beige: #F7EDDB
+Soft Peach: #F4E1D4
+White: #FFFFFF
+Navy: #092844
+Dark Blue: #11497B
+
+Headlines on dark backgrounds
+
+Primary Blue: #126AF3
+Light Blue: #47A6FF
+White: #FFFFFF
+Ice Grey: #E9F1F7
+Pale Green: #E7F1E7
+Warm Beige: #F7EDDB
+Soft Peach: #F4E1D4
+Mist Blue: #BFD3E3
+Mist Green: #C8DBC8
+Sand Gold: #F5DAA9
+Peach Tan: #EDB99F
+
+Special signal colours
+
+Signal Red: #E33353
+Signal Orange: #F6AA33
+Signal Green: #4AA22C
+
+
+
+
+

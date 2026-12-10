@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}
+  Where Used Analysis
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">Self-service prototype</p>
+      <h1>Where Used Analysis</h1>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <form method="post"
+            class="pmt-filter-bar"
+            action="{{ url_for('pmt.create_where_used_request') }}">
+        <label class="form-label" for="activity_id">Maintenance Activity</label>
+        <input class="form-control"
+               id="activity_id"
+               name="activity_id"
+               list="activity-suggestions"
+               required
+               placeholder="Search exact ID or title">
+        <datalist id="activity-suggestions">
+          {% for activity in activities %}
+            <option value="{{ activity.id }}">{{ activity.title }}</option>
+          {% endfor %}
+        </datalist>
+        <div class="mt-3">
+          <button class="btn btn-primary" type="submit">Run prototype request</button>
+        </div>
+      </form>
+      <p class="form-text">
+        This request tracker does not connect to an analytics or Snowflake service.
+      </p>
+    </div>
+  </section>
+{% endblock content %}

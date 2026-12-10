@@ -57,6 +57,18 @@ With either loading method:
 The `--bs-body-font-family` Bootstrap variable points to `--app-font-family`, so the selected family
 is inherited across Bootstrap components without repeating the font declaration.
 
+## Approved PMT typography
+
+The PMT application uses the supplied Grundfos TheSans files from `Grundfos_Design_Manual`:
+
+- Regular: `GrundfosTheSans-Regular.woff2`, weight 400.
+- Bold: `GrundfosTheSans-Bold.woff2`, weight 700.
+- Italic: `GrundfosTheSans-Italic.ttf`, weight 400 italic.
+- Extra Light: `GrundfosTheSans-ExtraLight.ttf`, weight 200.
+
+Copies are maintained at `app/static/fonts/` for the Flask/Vite application. The CSS family name is
+`GrundfosTheSans` and Arial/Helvetica are fallbacks only.
+
 ## Color
 
 - Use dark navy for the application header and primary structural surfaces.
@@ -96,6 +108,18 @@ Borders are structural, not decorative.
 - Treat focus styling as functional feedback, not decorative border highlighting.
 - Verify every new component in Bootstrap `light` and `dark` modes.
 - Check the mobile layout before considering a visual change complete.
+
+## PMT application shell
+
+The PMT area uses a 244-pixel left sidebar, compact 72-pixel top bar, Dark Blue/Navy surfaces,
+restrained panels, and neutral structural borders. The sidebar uses the approved blue logo in light
+mode and white logo in dark mode. Theme control is icon-only and uses the approved moon and sun
+assets. Development role switching and the shared portfolio/prioritization filter panel appear in
+the top bar; temporary data is disclosed beneath it.
+
+At narrow widths, navigation moves above the workspace and wraps to remain accessible. Portfolio
+status text uses theme-specific green, orange, and red shades for on-track, challenged, and decision
+required, while not-started text uses the default color.
 
 ## Related guides
 

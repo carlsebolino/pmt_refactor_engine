@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ activity.id }} · {{ activity.title }}
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">{{ activity.id }} · {{ activity.lifecycle }}</p>
+      <div class="page-intro__heading">
+        <div>
+          <h1>{{ activity.title }}</h1>
+          <p class="page-intro__copy">{{ activity.description }}</p>
+        </div>
+        <div class="detail-actions">
+          {% if pmt_role != 'User' and not activity.is_legacy %}
+            <a class="btn btn-primary"
+               href="{{ url_for('pmt.edit_activity', activity_id=activity.id) }}">Edit / enrich</a><a class="btn btn-outline-primary"
+   href="{{ url_for('pmt.mature', id=activity.id) }}">Open Mature Activity</a>
+          {% endif %}
+          {% if pmt_role == 'Admin' and activity.lifecycle == 'IL2' and not activity.is_legacy %}
+            <a class="btn btn-outline-primary"
+               href="{{ url_for("pmt.prioritization") }}?activity_id={{ activity.id }}">Open Prioritization</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="pmt-detail-grid">
+            <section>
+              <h2>Description</h2>
+              <dl>
+                <dt>Complexity</dt>
+                <dd>
+                  {{ activity.complexity }}
+                </dd>
+                <dt>Initiating function</dt>
+                <dd>
+                  {{ activity.initiating_function }}
+                </dd>
+                <dt>Functional tool</dt>
+                <dd>
+                  {% if activity.functional_tool_link %}
+                    <a href="{{ activity.functional_tool_link }}">{{ activity.functional_tool_link }}</a>
+                  {% else %}
+                    Not provided
+                  {% endif %}
+                </dd>
+              </dl>
+            </section>
+            <section>
+              <h2>Purpose</h2>
+              <dl>
+                <dt>Purpose Level 1</dt>
+                <dd>
+                  {{ activity.purpose_level_1 }}
+                </dd>
+                <dt>Purpose Level 2</dt>
+                <dd>
+                  {{ activity.purpose_level_2 }}
+                </dd>
+              </dl>
+            </section>
+            <section>
+              <h2>Scope and Product Numbers</h2>
+              <p>{{ activity.scope or 'Not provided' }}</p>
+              <p>{{ activity.affected_product_numbers|join(", ") or 'No Product Numbers recorded' }}</p>
+            </section>
+            <section>
+              <h2>Impact</h2>
+              <dl>
+                <dt>PCTM impacted</dt>
+                <dd>
+                  {{ '%.1f'|format(activity.pctm_impacted) if activity.pctm_impacted is not none else 'Not provided' }}
+                </dd>
+                <dt>Revenue impacted</dt>
+                <dd>
+                  {{ '%.0f'|format(activity.revenue_impacted) if activity.revenue_impacted is not none else 'Not provided' }}
+                </dd>
+              </dl>
+            </section>
+            <section>
+              <h2>Costs</h2>
+              <dl>
+                <dt>Estimated saving</dt>
+                <dd>
+                  {{ '%.0f'|format(activity.estimated_saving_runrate) if activity.estimated_saving_runrate is not none else 'Not provided' }}
+                </dd>
+                <dt>CAPEX</dt>
+                <dd>
+                  {{ '%.0f'|format(activity.capex) if activity.capex is not none else 'Not provided' }}
+                </dd>
+                <dt>OPEX</dt>
+                <dd>
+                  {{ '%.0f'|format(activity.opex) if activity.opex is not none else 'Not provided' }}
+                </dd>
+                <dt>Cost of Hours</dt>
+                <dd>
+                  {{ '%.1f'|format(activity.cost_of_hours) if activity.cost_of_hours is not none else 'Not provided' }}
+                </dd>
+              </dl>
+            </section>
+            <section>
+              <h2>Resources and Organization</h2>
+              <dl>
+                <dt>Responsible PMT</dt>
+                <dd>
+                  {{ activity.pmts_involved|join(", ") or 'Not provided' }}
+                </dd>
+                <dt>Functions</dt>
+                <dd>
+                  {{ activity.functions_involved|join(", ") or 'Not provided' }}
+                </dd>
+                <dt>Divisions</dt>
+                <dd>
+                  {{ activity.divisions_involved|join(", ") or 'Not provided' }}
+                </dd>
+                <dt>Product lines</dt>
+                <dd>
+                  {{ activity.product_lines_involved|join(", ") or 'Not provided' }}
+                </dd>
+                <dt>People and roles</dt>
+                <dd>
+                  {{ activity.people_and_roles|join(", ") or 'Not provided' }}
+                </dd>
+                <dt>Resources</dt>
+                <dd>
+                  {{ activity.resources or 'Not provided' }}
+                </dd>
+              </dl>
+            </section>
+            <section>
+              <h2>Dates</h2>
+              <dl>
+                <dt>Requested completion</dt>
+                <dd>
+                  {{ activity.requested_completion_date or 'Not provided' }}
+                </dd>
+                <dt>Planned start</dt>
+                <dd>
+                  {{ activity.planned_start_date or 'Not provided' }}
+                </dd>
+                <dt>Planned completion</dt>
+                <dd>
+                  {{ activity.planned_completion_date or 'Not provided' }}
+                </dd>
+                <dt>Financial impact</dt>
+                <dd>
+                  {{ activity.financial_impact_date or 'Not provided' }}
+                </dd>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <aside class="pmt-status-panel">
+            <h2>Lifecycle</h2>
+            <p>
+              <img class="maturity-icon"
+                   src="{{ url_for('static', filename='assets/icons/status-' ~ {'IL1.1':'020','IL1.2':'020','IL1.3':'020','IL2':'040','IL3':'060','IL4':'080','IL5':'100'}[activity.lifecycle] ~ '_outline.svg') }}"
+                   alt="">
+              {{ activity.lifecycle }}
+            </p>
+            <h3>Prioritization</h3>
+            <p>{{ activity.prioritization_status or 'Backlog' }}</p>
+            {% if pmt_role == 'PMT Member' and activity.prioritization_status != 'Prioritized' %}
+              <p class="form-text">Backlog or another decision requires Admin prioritization.</p>
+            {% endif %}
+            <h3>Status</h3>
+            <p>{{ activity.activity_status }}</p>
+            <p>{{ activity.status_comments or 'No status comments' }}</p>
+          </aside>
+        </div>
+        <div class="col-12">
+          <section class="pmt-history">
+            <h2>Lifecycle history</h2>
+            {% if activity.lifecycle_history %}
+              <ul>
+                {% for item in activity.lifecycle_history %}
+                  <li>
+                    {{ item.from_lifecycle or 'Start' }} → {{ item.to_lifecycle }} · {{ item.actor_role }} · {{ item.timestamp }}
+                    {% if item.comment %}· {{ item.comment }}{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>No lifecycle history</p>
+            {% endif %}
+          </section>
+          <section class="pmt-history">
+            <h2>Prioritization history</h2>
+            {% if activity.prioritization_history %}
+              <ul>
+                {% for item in activity.prioritization_history %}
+                  <li>
+                    {{ item.status }} · {{ item.actor_role }} · {{ item.timestamp }}
+                    {% if item.comment %}· {{ item.comment }}{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p>No prioritization decisions</p>
+            {% endif %}
+          </section>
+        </div>
+        {% if pmt_role == 'Admin' and activity.prioritization_status == 'Rejected' and not activity.is_legacy %}
+          <div class="col-12">
+            <form method="post"
+                  action="{{ url_for('pmt.delete_activity', activity_id=activity.id) }}"
+                  onsubmit="return confirm('Delete this rejected Maintenance Activity? It is deleted only from this Flask process and will return after restart.')">
+              <button class="btn btn-danger" type="submit">Delete Maintenance Activity</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock content %}

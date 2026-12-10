@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}
+  Activity Portfolio
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">PMT · Portfolio</p>
+      <h1>Activity Portfolio</h1>
+      <p class="page-intro__copy">{{ activities|length }} activities in the current result set</p>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <div class="view-switch" aria-label="Portfolio view">
+        <a class="btn
+                  {% if view != 'dashboard' %}
+                    btn-primary
+                  {% else %}
+                    btn-outline-primary
+                  {% endif %}"
+           href="{{ url_for('pmt.portfolio', view='table') }}">Table</a><a class="btn
+          {% if view == 'dashboard' %}
+            btn-primary
+          {% else %}
+            btn-outline-primary
+          {% endif %}"
+   href="{{ url_for('pmt.portfolio', view='dashboard') }}">Dashboards</a>
+      </div>
+      {% if view == 'dashboard' %}
+        <div class="row g-3">
+          {% for title, items in [('Activities by lifecycle','lifecycle'),('Activities by status','status'),('Activities by initiating function','function'),('Activities by purpose','purpose')] %}
+            <div class="col-md-6">
+              <section class="pmt-dashboard">
+                <h2>{{ title }}</h2>
+                {% for label, count in aggregations[items].items() %}
+                  <div class="dashboard-row">
+                    <span>{{ label }}</span><strong>{{ count }}</strong>
+                  </div>
+                {% else %}
+                  <p>No data</p>
+                {% endfor %}
+              </section>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="dashboard-pies">
+          <section class="pmt-dashboard">
+            <h2>Initiating function</h2>
+            <div class="pmt-pie" data-pie="function"></div>
+            <div class="pmt-pie-legend" data-legend="function"></div>
+          </section>
+          <section class="pmt-dashboard">
+            <h2>Activity type</h2>
+            <button class="btn btn-sm btn-outline-secondary pmt-pie-back"
+                    type="button"
+                    hidden>Back to Purpose Level 1</button>
+            <div class="pmt-pie" data-pie="purpose"></div>
+            <div class="pmt-pie-legend" data-legend="purpose"></div>
+          </section>
+        </div>
+        <section class="pmt-dashboard mt-4">
+          <h2>Financial overview</h2>
+          <div class="row g-2 mb-3">
+            <div class="col-md-3">
+              <label class="form-label" for="financialMetric">Metric</label>
+              <select id="financialMetric" class="form-select">
+                <option value="saving">Savings</option>
+                <option value="capex">CAPEX</option>
+                <option value="opex">OPEX</option>
+                <option value="revenue">Revenue</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="financialGroup">Group by</label>
+              <select id="financialGroup" class="form-select">
+                <option value="year">Impact year</option>
+                <option value="month">Impact month</option>
+                <option value="division">Division</option>
+                <option value="function">Initiating function</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="financialFrom">From</label>
+              <input id="financialFrom" class="form-control" type="month">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="financialTo">To</label>
+              <input id="financialTo" class="form-control" type="month">
+            </div>
+          </div>
+          <div id="financialSummary" class="dashboard-row">
+            <span>Filtered records</span><strong>{{ activities|length }}</strong>
+          </div>
+          <div id="financialBars" class="pmt-financial-bars"></div>
+        </section>
+      {% else %}
+        {% if activities %}
+          <div class="table-responsive">
+            <table class="table pmt-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Purpose Level 1</th>
+                  <th>Purpose Level 2</th>
+                  <th>Driver</th>
+                  <th>Functions Involved</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for activity in activities %}
+                  <tr>
+                    <td>{{ activity.id }}</td>
+                    <td>
+                      <a href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">{{ activity.title }}</a>
+                    </td>
+                    <td>{{ activity.purpose_level_1 }}</td>
+                    <td>{{ activity.purpose_level_2 }}</td>
+                    <td>{{ activity.activity_driver or activity.activity_initiator }}</td>
+                    <td>{{ activity.functions_involved|join(", ") }}</td>
+                    <td>
+                      <span class="activity-status
+                                   {% if activity.activity_status == 'On track' %}
+                                     status-on-track
+                                   {% elif activity.activity_status == 'Challenged' %}
+                                     status-challenged
+                                   {% elif activity.activity_status == 'Decision required' %}
+                                     status-decision-required
+                                   {% endif %}">{{ activity.activity_status }}</span>
+                    </td>
+                    <td>{{ activity.prioritization_status or 'Backlog' }}</td>
+                    <td>
+                      <a class="btn btn-sm btn-outline-primary"
+                         href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">Open</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="pmt-empty-state">
+            <h2>No Maintenance Activities found</h2>
+            <p>Clear filters or create a new Maintenance Activity.</p>
+            <a class="btn btn-primary" href="{{ url_for('pmt.create_activity') }}">Create Maintenance Activity</a>
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+  <script id="portfolio-dashboard-data" type="application/json">{{ activities|tojson }}</script>
+  {% if created_activity %}
+    <script id="created-activity-data" type="application/json">{{ created_activity|tojson }}</script>
+  {% endif %}
+{% endblock content %}

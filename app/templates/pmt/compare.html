@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}
+  Compare Maintenance Activities
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">Admin · Comparison</p>
+      <h1>Compare Maintenance Activities</h1>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <div class="row g-3">
+        {% for index in range(2) %}
+          <div class="col-md-6">
+            <section class="pmt-comparison-slot">
+              <h2>Comparison slot {{ index + 1 }}</h2>
+              <form method="post" action="{{ url_for('pmt.compare') }}">
+                <input type="hidden" name="action" value="replace">
+                <input type="hidden" name="slot" value="{{ index }}">
+                <label class="form-label" for="slot{{ index }}">Maintenance Activity</label>
+                <select class="form-select" id="slot{{ index }}" name="activity_id">
+                  <option value="">Remove / select</option>
+                  {% for activity in all_activities %}
+                    <option value="{{ activity.id }}"
+                            {% if activities[index] and activities[index].id == activity.id %}selected{% endif %}>{{ activity.id }} · {{ activity.title }}</option>
+                  {% endfor %}
+                </select>
+                <div class="mt-2">
+                  <button class="btn btn-sm btn-primary" type="submit">Set slot</button>
+                  {% if activities[index] %}
+                    <button class="btn btn-sm btn-outline-secondary"
+                            type="submit"
+                            name="action"
+                            value="remove">Remove</button>
+                  {% endif %}
+                </div>
+              </form>
+            </section>
+          </div>
+        {% endfor %}
+      </div>
+      {% if activities %}
+        <div class="table-responsive mt-4">
+          <table class="table pmt-compare-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                {% for activity in activities %}<th>{{ activity.id }} · {{ activity.title }}</th>{% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% set metrics = [('Purpose', 'purpose_level_1'), ('Lifecycle', 'lifecycle'), ('Priority', 'prioritization_status'), ('PCTM', 'pctm_impacted'), ('Revenue', 'revenue_impacted'), ('Estimated saving', 'estimated_saving_runrate'), ('CAPEX', 'capex'), ('OPEX', 'opex'), ('Cost of Hours', 'cost_of_hours'), ('Complexity', 'complexity'), ('Planned start', 'planned_start_date'), ('Planned completion', 'planned_completion_date')] %}
+              {% for label, field in metrics %}
+                <tr>
+                  <th>{{ label }}</th>
+                  {% for activity in activities %}
+                    <td>{{ activity[field] if activity[field] is not none else '—' }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="pmt-empty-state">
+          <h2>No activities selected</h2>
+          <p>Select an activity in either slot or use Compare from the prioritization queue.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock content %}

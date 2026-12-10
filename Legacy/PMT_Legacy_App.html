@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grundfos Activity Management</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+@font-face{font-family:GFS;src:url('UI_DEV/FONTS/Grundfos-Font-Digital-touchpoints/GrundfosTheSans-Webfonts/GrundfosTheSans-Regular.woff2')}@font-face{font-family:GFS;src:url('UI_DEV/FONTS/Grundfos-Font-Digital-touchpoints/GrundfosTheSans-Webfonts/GrundfosTheSans-Bold.woff2');font-weight:700}
+@font-face{font-family:GFSExtraLight;src:url('UI_DEV/FONTS/Grundfos-TheSans/GrundfosTheSans-ExtraLight.ttf') format('truetype');font-weight:200}
+@font-face{font-family:GFSItalic;src:url('UI_DEV/FONTS/Grundfos-TheSans/GrundfosTheSans-Italic.ttf') format('truetype');font-style:italic}
+/* Grundfos colour master: UI_DEV/Grundfos_Colours.txt */
+:root{
+  --gf-dark-blue:#11497B;
+  --gf-primary-blue:#126AF3;
+  --gf-light-blue:#47A6FF;
+  --gf-white:#FFFFFF;
+  --gf-black:#000000;
+  --gf-ice-grey:#E9F1F7;
+  --gf-pale-green:#E7F1E7;
+  --gf-warm-beige:#F7EDDB;
+  --gf-soft-peach:#F4E1D4;
+  --gf-navy:#092844;
+  --gf-mist-blue:#BFD3E3;
+  --gf-mist-green:#C8DBC8;
+  --gf-sand-gold:#F5DAA9;
+  --gf-peach-tan:#EDB99F;
+  --gf-signal-red:#E33353;
+  --gf-signal-orange:#F6AA33;
+  --gf-signal-green:#4AA22C;
+  --b:var(--gf-dark-blue);
+  --bd:var(--gf-dark-blue);
+  --accent:var(--gf-primary-blue);
+  --c:var(--gf-light-blue);
+  --ink:var(--gf-navy);
+  --muted:var(--gf-dark-blue);
+  --bg:var(--gf-ice-grey);
+  --line:var(--gf-mist-blue);
+  --warn:var(--gf-signal-orange);
+  --bad:var(--gf-signal-red);
+  --good:var(--gf-signal-green);
+  --surface:var(--gf-white);
+  --surface-alt:var(--gf-ice-grey);
+  --surface-soft:var(--gf-mist-blue);
+  --text:var(--gf-navy);
+  --text-muted:var(--gf-dark-blue);
+  --border:var(--gf-mist-blue);
+  --hero-bg:var(--gf-dark-blue);
+  --nav-active:var(--gf-dark-blue);
+  --nav-hover:var(--gf-ice-grey);
+  --table-head:var(--gf-dark-blue);
+  --modal-overlay:rgba(9,40,68,.65);
+}
+body[data-theme="dark"]{
+  --surface:var(--gf-navy);
+  --surface-alt:var(--gf-dark-blue);
+  --surface-soft:var(--gf-dark-blue);
+  --text:var(--gf-white);
+  --text-muted:var(--gf-ice-grey);
+  --border:var(--gf-mist-blue);
+  --hero-bg:var(--gf-navy);
+  --nav-active:var(--gf-white);
+  --nav-hover:var(--gf-dark-blue);
+  --table-head:var(--gf-ice-grey);
+  --modal-overlay:rgba(0,0,0,.84);
+  --b:var(--gf-light-blue);
+  --bd:var(--gf-ice-grey);
+  --c:var(--gf-mist-blue);
+  --accent:var(--gf-light-blue);
+}*{box-sizing:border-box}body{margin:0;font:15px GFS,Arial,sans-serif;color:var(--text);background:var(--surface-alt);transition:background .2s,color .2s}button,input,select,textarea{font:inherit}.app{display:grid;grid-template-columns:244px 1fr;min-height:100vh}.side{background:var(--surface);border-right:1px solid var(--line);position:sticky;top:0;height:100vh}.logo{height:92px;padding:19px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center}.logo img{width:170px;height:50px;object-fit:contain}.side h3{margin:22px 18px 12px;color:var(--text);font-size:15px;letter-spacing:.02em}.nav{display:block;width:calc(100% - 20px);margin:3px 10px;padding:12px 14px;border-radius:8px;border:0;border-top:1px solid var(--border);background:var(--surface);color:var(--text);text-align:left;font-weight:700;cursor:pointer}.nav:hover{background:var(--nav-hover)}.nav.on{background:var(--nav-active);color:var(--gf-white)}.nav[hidden]{display:none}.top{height:72px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}.role{display:flex;gap:8px;align-items:center}.role select{padding:8px;border:1px solid var(--b)}main{min-width:0}.content{max-width:1480px;padding:32px 36px;margin:0 auto}.page{display:none}.page.on{display:block}.hero{padding:44px 48px;color:var(--gf-white);background:var(--hero-bg);border-bottom:5px solid var(--warn);border-radius:12px}.hero h1{font-size:38px;margin:0}
+.page-hero{background:var(--hero-bg);color:var(--gf-white);border-radius:12px;border-bottom:4px solid var(--gf-signal-orange);padding:22px 26px;margin-bottom:20px;box-shadow:0 6px 20px rgba(9,40,68,.10)}
+.page-hero h1{margin:0;font-size:26px;line-height:1.2}.page-hero p{margin:7px 0 0;color:var(--gf-ice-grey)}
+body[data-theme="dark"] .page-hero{background:var(--gf-navy);border:1px solid var(--gf-mist-blue);border-bottom:4px solid var(--gf-signal-orange)}.choices,.cards,.compare{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:18px}.choice,.card,.panel,.form-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;box-shadow:0 6px 20px rgba(9,40,68,.08)}.choice{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}.choice:hover{transform:translateY(-3px);border-color:var(--gf-light-blue);box-shadow:0 12px 30px rgba(9,40,68,.14)}.choice:hover{box-shadow:0 8px 22px rgba(9,40,68,.12)}.btn{border:1px solid var(--b);background:var(--b);color:var(--gf-white);padding:10px 17px;font-weight:700;cursor:pointer;border-radius:8px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(9,40,68,.18)}.btn.alt{background:white;color:var(--b)}.btn.bad{background:var(--bad)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.tabs{display:inline-flex;padding:4px;background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;margin-bottom:18px}.tab{border:0;padding:9px 16px;background:transparent;color:var(--text);cursor:pointer;border-radius:7px;font-weight:700}.tab.on{background:var(--b);color:var(--gf-white)}.toolbar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 4px 14px rgba(9,40,68,.06)}.filters{display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:8px}input,select,textarea{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gf-light-blue);box-shadow:0 0 0 3px rgba(71,166,255,.2)}textarea{min-height:82px}.tablebox{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:68vh;box-shadow:0 6px 20px rgba(9,40,68,.07)}table{width:100%;border-collapse:collapse;min-width:1000px}th{position:sticky;top:0;background:var(--table-head);color:var(--gf-white);text-align:left;padding:10px;border-bottom:3px solid var(--warn)}td{padding:9px;border-bottom:1px solid var(--gf-mist-blue)}tr[data-id]{cursor:pointer}tr[data-id]:hover td{background:var(--gf-ice-grey)}.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:20px;background:var(--gf-mist-blue);font-weight:700}.ui-icon{width:22px;height:22px;vertical-align:middle}.maturity-icon{width:28px;height:28px;display:block;margin:0 auto 5px}.state-label{display:inline-flex;align-items:center;gap:7px}.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}.denied-row td{background:var(--gf-white)1f2}.denied-row:hover td{background:var(--gf-peach-tan)}.step-icon{width:30px;height:30px;display:block;margin:0 auto 6px;transition:filter .15s ease}
+/* The Grundfos lifecycle SVGs are dark by default. Turn them pure white only when the tile behind them is dark. */
+body:not([data-theme="dark"]) .step.done .step-icon,
+body:not([data-theme="dark"]) .step.current .step-icon{
+  filter:brightness(0) invert(1);
+}
+/* Dark mode uses light stage tiles, so retain the original dark SVG artwork for contrast. */
+body[data-theme="dark"] .step.done .step-icon,
+body[data-theme="dark"] .step.current .step-icon{
+  filter:none;
+}
+/* Portfolio SVGs sit on Navy/Dark Blue surfaces in dark mode. Recolour the black SVG artwork to white. */
+body[data-theme="dark"] #tableView .maturity-icon,
+body[data-theme="dark"] #tableView .state-label .ui-icon,
+body[data-theme="dark"] #dashView .ui-icon{
+  filter:brightness(0) invert(1);
+}
+/* Warning/error/success icons retain semantic palette colours where they are displayed on light notification surfaces. */
+body[data-theme="dark"] .notice .ui-icon{
+  filter:none;
+}.form-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}.progress{font-size:13px;color:var(--muted)}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.priority-readonly{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface-alt)}.priority-link{width:100%;justify-content:flex-start}.priority-link:after{content:"→";margin-left:auto}.priority-highlight{outline:3px solid var(--gf-signal-orange);box-shadow:0 0 0 6px rgba(246,170,51,.2)!important}.field label{font-weight:700}.req{color:var(--bad)}.info{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--b);color:var(--gf-white);font-size:12px;cursor:help}.help{font-size:12px;color:var(--muted)}.autofill{background:var(--gf-ice-grey)}.notice{padding:12px 14px;border-left:5px solid var(--warn);background:var(--gf-white)6ce;margin:12px 0}.notice.bad{border-color:var(--bad);background:var(--gf-soft-peach)}.notice.good{border-color:var(--good);background:var(--gf-pale-green)}.cards{grid-template-columns:repeat(4,1fr)}.card b{display:block;font-size:28px;color:var(--b)}.hide{display:none!important}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:18px 0}.step{padding:15px;text-align:center;background:var(--gf-mist-blue)}.step.done,.step.current{background:var(--b);color:var(--gf-white)}.stage-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stage-group{background:var(--surface);border:1px solid var(--line);padding:15px}.stage-group h3{margin-top:0;color:var(--bd)}.metric{display:grid;grid-template-columns:1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--gf-mist-blue)}.modal{position:fixed;inset:0;background:var(--modal-overlay);display:none;place-items:center;z-index:10}.modalbox{width:min(900px,94vw);max-height:90vh;overflow:auto;background:var(--surface);color:var(--text);padding:28px;border-radius:14px;box-shadow:0 22px 70px rgba(0,0,0,.28)}.close{float:right;border:0;background:none;font-size:28px}.bars>div{display:grid;grid-template-columns:220px 1fr 50px;gap:10px;align-items:center;margin:10px 0}.barbg{height:22px;background:var(--gf-mist-blue)}.bar{height:100%;background:var(--b)}.theme-toggle{display:inline-flex;align-items:center;gap:8px;width:40px;height:40px;padding:8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;font-weight:700;transition:background .15s,border-color .15s}.theme-toggle:hover{border-color:var(--gf-light-blue);background:var(--surface-soft)}.theme-toggle img{width:21px;height:21px}body[data-theme="dark"] .help,body[data-theme="dark"] .progress{color:var(--gf-ice-grey)}
+body[data-theme="dark"] tr[data-id]:hover td{background:var(--gf-dark-blue)}
+body[data-theme="dark"] .autofill{background:var(--gf-dark-blue)}
+body[data-theme="dark"] .pill{background:var(--gf-ice-grey);color:var(--gf-navy)}
+body[data-theme="dark"] .nav.on{background:var(--gf-white);color:var(--gf-navy)}
+body[data-theme="dark"] .btn{background:var(--gf-ice-grey);border-color:var(--gf-ice-grey);color:var(--gf-navy)}
+body[data-theme="dark"] .btn.alt{background:transparent;border-color:var(--gf-mist-blue);color:var(--gf-white)}
+body[data-theme="dark"] .tab.on{background:var(--gf-white);color:var(--gf-navy)}
+body[data-theme="dark"] th{background:var(--gf-ice-grey);color:var(--gf-navy);border-bottom-color:var(--gf-light-blue)}
+body[data-theme="dark"] .bar{background:var(--gf-light-blue)}
+body[data-theme="dark"] .step.done,body[data-theme="dark"] .step.current{background:var(--gf-ice-grey);color:var(--gf-navy)}
+body[data-theme="dark"] .choice h2,body[data-theme="dark"] .stage-group h3,body[data-theme="dark"] .side h3{color:var(--gf-white)}
+body[data-theme="dark"] input:focus,body[data-theme="dark"] select:focus,body[data-theme="dark"] textarea:focus{border-color:var(--gf-ice-grey);box-shadow:0 0 0 3px rgba(233,241,247,.22)}
+@media(max-width:950px){.app{grid-template-columns:1fr}.side{position:static;height:auto}.logo{display:none}.field-grid,.stage-groups,.cards,.compare{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}}@media(max-width:600px){.field-grid,.stage-groups,.cards,.compare,.filters{grid-template-columns:1fr}}
+
+body[data-theme="dark"] #themeIcon,
+body[data-theme="dark"] .side .ui-icon,
+body[data-theme="dark"] .top .ui-icon,
+body[data-theme="dark"] .page-hero .ui-icon,
+body[data-theme="dark"] .panel .ui-icon,
+body[data-theme="dark"] .card .ui-icon,
+body[data-theme="dark"] .toolbar .ui-icon,
+body[data-theme="dark"] .modalbox .ui-icon,
+body[data-theme="dark"] .priority-detail .ui-icon{filter:brightness(0) invert(1)!important}
+body[data-theme="dark"] .logo img{filter:brightness(0) invert(1)!important}
+.priority-filters{grid-template-columns:2fr 1fr auto}.priority-card{cursor:pointer;transition:.15s}.priority-card:hover{transform:translateY(-2px);border-color:var(--gf-light-blue)}
+.priority-card-head,.priority-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.priority-card-head h2,.priority-detail-head h2{margin-top:0}.open-hint{font-weight:700;color:var(--b);white-space:nowrap}.priority-detail{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px}.priority-detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.priority-detail-section{background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:15px}.priority-detail-section h3{margin-top:0}.back-link{margin-bottom:14px}@media(max-width:950px){.priority-detail-grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.priority-detail-grid{grid-template-columns:1fr}}
+.top{position:relative;z-index:2;gap:12px}.field-filters{display:flex;align-items:center;align-self:stretch}.filter-trigger{display:grid;place-items:center;width:44px;height:40px;padding:9px;border:1px solid var(--gf-dark-blue);border-radius:4px;background:var(--gf-dark-blue);cursor:pointer}.filter-trigger:hover,.filter-trigger:focus-visible{background:var(--gf-navy);outline:2px solid var(--gf-light-blue);outline-offset:2px}.filter-trigger img{width:22px;height:22px;filter:brightness(0) invert(1)}.filter-panel{display:none;position:absolute;top:100%;left:0;right:0;z-index:3;gap:16px;align-items:end;flex-wrap:wrap;padding:20px 28px;background:var(--gf-dark-blue);color:var(--gf-white);box-shadow:0 8px 18px rgba(9,40,68,.22)}.field-filters:hover .filter-panel,.field-filters:focus-within .filter-panel{display:flex}.filter-control{display:flex;flex-direction:column;gap:6px;min-width:180px}.filter-control label{font-weight:700}.filter-control select{width:100%;padding:8px;background:var(--gf-white);color:var(--gf-navy);border-color:var(--gf-mist-blue)}.filter-reset{min-height:39px;padding:8px 14px;border:1px solid var(--gf-white);border-radius:4px;background:transparent;color:var(--gf-white);font-weight:700;cursor:pointer}.filter-reset:hover,.filter-reset:focus-visible{background:var(--gf-white);color:var(--gf-dark-blue)}@media(max-width:950px){.top{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 20px}}@media(max-width:600px){.filter-panel{padding:16px 20px}.filter-control{flex:1 1 100%;min-width:0}.role{flex-wrap:wrap}}
+.field-filters:hover .filter-panel,.field-filters:focus-within .filter-panel{display:none}.field-filters.open .filter-panel{display:flex}
+.filter-trigger{display:inline-flex;width:auto;gap:8px;padding:9px 14px;color:var(--gf-white);font-weight:700}
+.pie-dashboard{margin-top:16px}.pie-dashboard h2{margin:0 0 16px;font-size:20px}.pie-layout{display:grid;grid-template-columns:minmax(0,420px) minmax(200px,1fr);gap:24px;align-items:start}.pie-canvas{position:relative;width:100%;aspect-ratio:1}.pie-legend{display:grid;gap:4px}.pie-legend-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:left}.pie-legend-item[data-index]{cursor:pointer}.pie-legend-item[data-index]:hover{background:var(--nav-hover)}.pie-swatch{flex:none;width:14px;height:14px;border-radius:2px}.pie-count{margin-left:auto;font-weight:700}.pie-back{margin-bottom:14px}@media(max-width:700px){.pie-layout{grid-template-columns:1fr}.pie-canvas{max-width:360px;margin:auto}}
+.pie-canvas,.pie-legend,.pie-legend-item span{min-width:0}.pie-legend-item span{overflow-wrap:anywhere}.pie-count{flex:none}@media(max-width:700px){.pie-layout{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column}.user-identity{display:flex;align-items:center;gap:12px;margin-top:auto;padding:18px 20px;border-top:1px solid var(--border);background:var(--surface);color:var(--gf-dark-blue);transition:background .15s,color .15s}body[data-theme="dark"] .user-identity{color:var(--gf-white)}.user-identity:hover{background:var(--nav-hover)}.user-identity-icon{flex:none;width:32px;height:32px;background:currentColor;mask:url('UI_DEV/ICONS_LOGOS/user-circle_outline.svg') center/contain no-repeat;-webkit-mask:url('UI_DEV/ICONS_LOGOS/user-circle_outline.svg') center/contain no-repeat}.user-identity-text{min-width:0}.user-identity-name{font-family:GFSExtraLight,GFS,sans-serif;font-weight:200}.user-identity-email{font-family:GFSItalic,GFS,sans-serif;font-style:italic;overflow-wrap:anywhere}
+.where-used{max-width:680px;margin:0 auto;padding:72px 0}.where-used-logo{display:block;width:min(260px,70%);height:auto;margin:0 auto 38px}body[data-theme="dark"] .where-used-logo{filter:brightness(0) invert(1)}.where-used h1{text-align:center;font-size:26px;margin:0 0 24px}.where-used-form{display:flex;gap:8px}.where-used-form input{min-width:0}.where-used-form button{flex:none}.where-used-message{padding:12px 14px;margin-top:16px;border-left:5px solid var(--good);background:var(--gf-pale-green);color:var(--gf-navy)}.where-used-message.bad{border-color:var(--bad);background:var(--gf-soft-peach)}@media(max-width:600px){.where-used{padding:40px 0}}
+.where-used-search{position:relative;flex:1;min-width:0}.where-used-options{position:absolute;top:calc(100% + 4px);left:0;z-index:2;max-height:200px;box-shadow:0 6px 20px rgba(9,40,68,.15)}
+.where-used-message a{color:var(--gf-dark-blue);font-weight:700}.analysis-table{min-width:0}.analysis-table th:last-child,.analysis-table td:last-child{white-space:nowrap}
+.filter-group{display:contents}.filter-control input{width:100%;padding:8px;background:var(--gf-white);color:var(--gf-navy);border-color:var(--gf-mist-blue)}
+.filter-trigger{position:relative}.filter-count{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 3px;border:1px solid var(--gf-white);border-radius:50%;background:var(--gf-signal-red);color:var(--gf-white);font-size:12px;line-height:1}.filter-count[hidden]{display:none}
+.filter-panel:has(.portfolio-filter-group:not(.hide)){max-height:calc(100vh - 72px);overflow-y:auto}.portfolio-filter-group{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;width:100%}.portfolio-filter-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}.portfolio-filter-head h2{margin:0;font-size:18px}.portfolio-filter-actions{display:flex;gap:16px}.portfolio-filter-actions button{padding:0;border:0;background:none;color:var(--gf-white);font-weight:700;cursor:pointer}.portfolio-filter-actions button:hover{text-decoration:underline}.portfolio-filter-group select,.portfolio-filter-group input{min-width:0;width:100%;height:40px;padding:8px 11px;background:var(--gf-white);color:var(--gf-navy);border-color:var(--gf-mist-blue)}@media(max-width:1250px){.portfolio-filter-group{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.portfolio-filter-group{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.portfolio-filter-group{grid-template-columns:1fr}}
+.portfolio-id-search{min-width:0}.portfolio-filter-group .portfolio-id-options{height:auto;max-height:200px;margin-top:4px;padding:0}.portfolio-id-options option{padding:8px 11px}
+.compare-slot{display:flex;gap:8px;min-width:0}.compare-slot select{min-width:0;flex:1}.compare-remove{flex:none;width:40px;height:40px;padding:0;font-size:24px;line-height:1}.compare-remove:disabled{opacity:.45;cursor:default}
+.financial-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end}.financial-toolbar label{display:block;font-weight:700;margin-bottom:6px}.financial-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}.financial-heading h2{margin:0;font-size:20px}.financial-heading p{margin:0;color:var(--text-muted)}.financial-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.financial-stat{border-left:4px solid var(--gf-light-blue);background:var(--surface-alt);padding:12px 14px;min-width:0}.financial-stat span{display:block;color:var(--text-muted);font-size:13px}.financial-stat strong{display:block;margin-top:4px;font-size:20px;overflow-wrap:anywhere}.financial-chart-scroll{overflow-x:auto}.financial-canvas{position:relative;height:400px;min-width:620px}.financial-note{font-size:13px;color:var(--text-muted);margin:12px 0 0}.financial-message{margin-top:16px}@media(max-width:700px){.financial-toolbar,.financial-stats{grid-template-columns:1fr}.financial-canvas{height:340px}}
+.financial-warning{margin:16px 0 0;padding:10px 12px;border-left:4px solid var(--gf-signal-orange);background:var(--gf-warm-beige);color:var(--gf-navy);font-size:13px}
+.financial-chart-frame{position:relative}.financial-axis-fixed{position:absolute;top:0;left:0;z-index:1;pointer-events:none}
+.multiselect{position:relative}.multiselect>select{position:absolute;width:1px;height:1px;padding:0;opacity:0}.multiselect summary{padding:10px 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);cursor:pointer;overflow-wrap:anywhere}.multiselect summary:focus-visible{outline:2px solid var(--gf-light-blue)}.multiselect-options{max-height:220px;overflow:auto;border:1px solid var(--border);border-top:0;background:var(--surface)}.multiselect-options label{display:flex;align-items:center;gap:8px;padding:8px 11px;font-weight:400}.multiselect-options input{width:auto;margin:0}
+img.ui-icon[src=""]{display:none}
+.status-on-track{color:var(--gf-signal-green)}.status-challenged{color:var(--gf-signal-orange)}.status-decision-required{color:var(--gf-signal-red)}
+</style>
+</head>
+<body><div class="app"><aside class="side"><div class="logo"><img src="UI_DEV/ICONS_LOGOS/Grundfos_Logo-B_Blue_SCREEN.svg" alt="Grundfos"></div><h3>Activity Management</h3><button class="nav on" data-page="home">Home</button><button class="nav" data-page="create">Create activity</button><button class="nav" data-page="portfolio">Activity portfolio</button><button class="nav role-pmt" data-page="lifecycle">Mature activity</button><button class="nav role-admin" data-page="priority">Prioritization</button></aside><main><header class="top"><b id="heading">Activity Management</b><div class="role"><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><img id="themeIcon" src="UI_DEV/ICONS_LOGOS/moon_outline.svg" alt=""></button><span>Experience as</span><select id="role"><option>User</option><option>PMT Member</option><option>Admin</option></select></div></header><div class="content">
+<section id="home" class="page on"><div class="hero"><h1>Maintenance Activities</h1><p>Capture ideas, prioritize the right work and follow implementation through IL1–IL5.</p></div><div class="choices"><div class="choice" data-go="create"><h2>Create an activity</h2><p>Enter the mandatory ideation data and submit a new Maintenance Activity.</p><button class="btn">Create Maintenance Activity</button></div><div class="choice" data-go="portfolio"><h2>Explore the portfolio</h2><p>Search activities or review portfolio dashboards.</p><button class="btn alt">View activities</button></div></div></section>
+<section id="create" class="page"><div class="page-hero"><div class="form-head" style="margin-bottom:0"><div><h1>Create Maintenance Activity</h1><p>IL1.1 · Describe. Mandatory fields are marked with *</p></div><span class="pill">Draft</span></div></div><form id="createForm"><div id="createFields"></div><div class="actions"><button class="btn">Create Maintenance Activity</button><button class="btn alt" type="reset">Clear</button></div></form></section>
+<section id="portfolio" class="page"><div class="tabs"><button class="tab on" data-view="tableView">Table</button><button class="tab" data-view="dashView">Dashboards</button></div><div id="tableView"><div id="loadhelp" class="notice bad hide">Legacy data could not be loaded automatically. Keep <b>SAM_Export_04272026022750_deduplicated.xlsx</b> beside this HTML and use a local server, or <input id="fileInput" type="file" accept=".xlsx" style="width:auto"></div><div class="tablebox"><table><thead><tr><th>ID</th><th>Title</th><th>Purpose Level 1</th><th>Purpose Level 2</th><th>Driver</th><th>Functions Involved</th><th>Status</th><th>Phase</th></tr></thead><tbody id="rows"></tbody></table></div></div><div id="dashView" class="hide"><div class="toolbar"><select id="dashType"><option value="lifecycle">Activities by phase</option><option value="status">Activities by status</option><option value="function">Activities by function</option><option value="purpose">Activities by purpose</option></select></div><div class="cards"><div class="card">Activities<b id="kCount">0</b></div><div class="card">Awaiting priority<b id="kIL2">0</b></div><div class="card">In implementation<b id="kIL4">0</b></div><div class="card">Completed<b id="kIL5">0</b></div></div><div class="panel bars" id="bars"></div></div></section>
+<section id="lifecycle" class="page"><div class="page-hero"><h1>Mature activity</h1><p>Review phase requirements, complete mandatory information and progress a Maintenance Activity through IL1–IL5.</p></div><div class="toolbar"><div style="display:flex;gap:8px"><input id="lifeId" placeholder="Enter exact Maintenance Activity ID"><button id="lifeFind" class="btn">Open</button></div></div><div id="lifeArea" class="notice">Search for an activity to view the requirements for its current phase.</div></section>
+<section id="priority" class="page"><div class="page-hero"><h1>Prioritization</h1><p>Assess impact, cost and complexity before approving progression from IL2 to IL3.</p></div><div class="tabs"><button class="tab on" data-pr="queue">Queue</button><button class="tab" data-pr="compare">Compare</button></div><div id="priorityFilters" class="toolbar"><div class="filters priority-filters"><input id="prioritySearch" placeholder="Search ID or title"><select id="priorityStatusFilter"><option value="all">All prioritization statuses</option><option value="none">None</option><option value="backlog">Backlog</option><option value="rejected">Rejected</option><option value="prioritized">Prioritized</option></select><button id="priorityClear" class="btn alt">Clear</button></div></div><div id="priorityDetail" class="hide"></div><div id="priorityQueue"></div><div id="comparePane" class="hide"><div class="compare"><div class="compare-slot"><select id="cmpA" aria-label="First activity to compare"></select><button id="removeCmpA" class="btn alt compare-remove" type="button" title="Remove first activity" aria-label="Remove first activity">×</button></div><div class="compare-slot"><select id="cmpB" aria-label="Second activity to compare"></select><button id="removeCmpB" class="btn alt compare-remove" type="button" title="Remove second activity" aria-label="Remove second activity">×</button></div></div><div id="comparison" class="compare"></div></div></section>
+<section id="whereUsed" class="page"><div class="where-used"><img class="where-used-logo" src="UI_DEV/ICONS_LOGOS/Grundfos_Logo-B_Blue_SCREEN.svg" alt="Grundfos"><h1>Where Used Analysis</h1><form id="whereUsedForm" class="where-used-form"><div class="where-used-search"><input id="whereUsedSearch" type="search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" placeholder="Search IL1 activity by ID or title" aria-label="Search IL1 activity by ID or title" aria-controls="whereUsedOptions" aria-expanded="false" autocomplete="off" required><select id="whereUsedOptions" class="where-used-options hide" size="5" aria-label="Matching IL1 activities"></select></div><button class="btn" type="submit">Run</button></form><div id="whereUsedMessage" class="where-used-message hide" role="status" aria-live="polite"></div></div></section>
+<section id="analysisProgress" class="page"><div class="page-hero"><h1>Analysis in Progress</h1></div><div class="tablebox"><table class="analysis-table"><thead><tr><th>Activity ID</th><th>Title</th><th>Started</th></tr></thead><tbody id="analysisProgressRows"></tbody></table></div></section>
+</div></main></div><div id="modal" class="modal"><div class="modalbox"><button class="close" onclick="modal.style.display='none'">×</button><div id="modalBody"></div></div></div>
+<script>
+const DB='SAM_Export_04272026022750_deduplicated.xlsx';
+const PURPOSE={Compliance:['Compliance/Approvals/Legislation'],'Cost-out':['Commercial cost-out','Technical cost-out','Supply optimization','Product phase-out','Component phase-out','In/outsourcing'],Growth:['Capacity extension','Delivery improvement','Variant creation'],Quality:['Quality improvement','Quality Red Alert'],'Sustain supply':['Last time buy','Tooling & equipment','Supplier resilience','Delivery Red Alert'],'Technical information':['Customer related enquiry','Supplier related enquiry','Documentation','Patent monitoring']};
+const FUNCTIONS=['PD','S&M','AME/Plant','Purchasing','Product quality','Supplier quality','Service','Other'];
+const OWNERS=['IND','CBS','DBS','WU','Group Purchasing','Group Components'];
+const PHASES=['IL1.1','IL1.2','IL1.3','IL2','IL3','IL4','IL5'];
+const PHASE_NAMES={'IL1.1':'Describe','IL1.2':'Backoffice review','IL1.3':'Functional review','IL2':'Prioritization & Planning','IL3':'Detailing','IL4':'Implementation','IL5':'Completed'};
+const FIELDS=[
+{id:'attachment',group:'Description',label:'Attachment',type:'file',phase:1,mandatory:false,help:'Supporting file. Optional at ideation and updateable in IL3–IL4.'},
+{id:'complexity',group:'Description',label:'Complexity',type:'select',options:['Simple','Complex','Project'],phase:1,mandatory:true,help:'Single activity category describing delivery complexity.'},
+{id:'description',group:'Description',label:'Description',type:'textarea',phase:1,mandatory:true,help:'Describe the problem, proposed change and expected outcome.'},
+{id:'function',group:'Description',label:'Initiating function',type:'select',options:FUNCTIONS,phase:1,mandatory:true,help:'Function that initiates the activity.'},
+{id:'toolLink',group:'Description',label:'Link to functional tool',type:'url',phase:1,mandatory:false,help:'Link to JIRA, SAM, QIP or another execution tool.'},
+{id:'purpose1',group:'Description',label:'Purpose Level 1',type:'select',options:Object.keys(PURPOSE),phase:1,mandatory:true,help:'Primary reason for the Maintenance Activity.'},
+{id:'purpose2',group:'Description',label:'Purpose Level 2',type:'select',options:[],phase:1,mandatory:true,help:'Detailed purpose under the selected Level 1.'},
+{id:'scope',group:'Description',label:'Scope / Part number(s)',type:'textarea',phase:1,mandatory:true,help:'Explicit affected scope. Must support Where Used analysis.'},
+{id:'title',group:'Description',label:'Title',type:'text',phase:1,mandatory:true,help:'Short, recognizable activity title.'},
+{id:'saving',group:'Impact',label:'Estimated saving (Runrate)',type:'number',phase:1,mandatory:false,help:'Estimated annual saving or cost avoidance.'},
+{id:'pctm',group:'Impact',label:'PCTM impacted',type:'number',phase:1,mandatory:true,help:'Derived from the Where Used analytics tool using the last 12 months.'},
+{id:'revenue',group:'Impact',label:'Revenue impacted',type:'number',phase:1,mandatory:true,help:'Revenue in scope, derived from Where Used analytics.'},
+{id:'capex',group:'Cost',label:'CAPEX',type:'number',phase:1,mandatory:true,help:'Estimated capital expenditure.'},
+{id:'coh',group:'Cost',label:'Cost of Hours (CoH)',type:'number',phase:1,mandatory:false,help:'Estimated full-value-chain cost of hours. Becomes mandatory in Preparation.'},
+{id:'opex',group:'Cost',label:'OPEX',type:'number',phase:1,mandatory:true,help:'Estimated operating expenditure.'},
+{id:'capexOwner',group:'Resources',label:'CAPEX owner',type:'select',options:OWNERS,phase:1,mandatory:true,help:'Function or division expected to fund CAPEX.'},
+{id:'initiator',group:'Resources',label:'Activity initiator',type:'text',phase:1,mandatory:true,auto:true,help:'Automatically captured from the person entering the activity.'},
+{id:'functions',group:'Resources',label:'Function(s) involved',type:'multiselect',options:[...FUNCTIONS,'None (FYI)'],phase:1,mandatory:true,help:'Select all functions required or informed.'},
+{id:'requestedDate',group:'Time',label:'Requested completion date',type:'date',phase:1,mandatory:true,help:'Date requested by the initiator.'},
+{id:'divisions',group:'Resources',label:'Division(s) involved',type:'text',phase:1,mandatory:true,help:'Derived by Where Used analytics during Preparation.'},
+{id:'pmts',group:'Resources',label:'PMT(s) involved',type:'text',phase:1,mandatory:true,help:'Derived by Where Used analytics during Preparation.'},
+{id:'productLines',group:'Resources',label:'Product line(s) involved',type:'text',phase:1,mandatory:true,help:'Derived by Where Used analytics during Preparation.'},
+{id:'plannedCompletion',group:'Time',label:'Planned completion date',type:'date',phase:1,mandatory:true,help:'Committed completion date.'},
+{id:'driver',group:'Resources',label:'Activity driver',type:'text',phase:2,mandatory:true,help:'Person responsible for driving the activity.'},
+{id:'peopleRoles',group:'Resources',label:'People / roles involved',type:'textarea',phase:2,mandatory:false,help:'People or functional roles needed for delivery.'},
+{id:'statusComments',group:'Status',label:'Activity status comments',type:'textarea',phase:2,mandatory:false,help:'Context behind activity status.'},
+{id:'priority',group:'Status',label:'PMT Priority',type:'priorityStatus',phase:2,mandatory:false,help:'Current prioritization status. Activities not yet prioritized are shown as Backlog.'},
+{id:'plannedStart',group:'Time',label:'Planned start date',type:'date',phase:2,mandatory:true,help:'Planned start of detailed work.'},
+{id:'financialImpactDate',group:'Time',label:'Financial impact date',type:'date',phase:2,mandatory:false,help:'Date financial impact is expected.'},
+{id:'activityStatus',group:'Status',label:'Activity status',type:'select',options:['Not started','On track','Challenged','Decision required'],phase:3,mandatory:true,help:'Current implementation status.'},
+{id:'financeApproval',group:'Status',label:'Finance approval',type:'select',options:['Not started','Approved','Rejected'],phase:5,mandatory:false,help:'Finance confirmation when the activity is completed.'}
+];
+const FIELD_RULES={
+  title:['M','U','U','U','U','U','L'],description:['M','U','U','U','U','U','L'],purpose1:['M','U','U','L','L','L','L'],purpose2:['M','U','U','L','L','L','L'],complexity:['M','U','U','U','U','L','L'],scope:['M','U','U','U','U','U','L'],attachment:['O','U','U','U','U','U','L'],toolLink:['O','O','U','U','U','U','L'],
+  initiator:['A','L','L','L','L','L','L'],function:['M','L','L','L','L','L','L'],driver:['A','U','U','U','U','U','L'],peopleInformed:['O','U','U','U','U','U','L'],functions:['M','U','U','U','U','U','L'],divisions:['O','M','L','L','L','L','L'],pmts:['O','M','L','L','L','L','L'],productLines:['O','M','L','L','L','L','L'],plants:['O'],capexOwner:['O','U','U','C','U','U','L'],peopleRoles:['','','C','U','U','U','L'],
+  requestedStart:['O','U','U','L','L','L','L'],requestedDate:['M','U','U','L','L','L','L'],plannedStart:['','','','M','U','U','L'],plannedCompletion:['','','','M','U','U','L'],financialImpactDate:['A','U','U','U','U','U','U'],
+  revenue:['O','C','U','U','U','U','L'],pctm:['O','C','U','U','U','U','L'],saving:['C','U','U','U','U','U','U'],productOwnershipSplit:['O'],profitCenterSplit:['O'],capex:['O','U','U','U','U','U','U'],opex:['O','U','U','U','U','U','U'],coh:['','','M','U','U','U','L'],mpiRelevance:['C','U','U','U','U','U','U'],priorityScore:['','','A','L','L','L','L'],
+  priority:['','','','M','U','U','L'],nextReview:['','','','O','U','U','L'],activityStatus:['','','','M','U','U','L'],statusComments:['','','','O','U','U','L'],financeApproval:['','','','','','','O']
+};
+FIELDS.push(
+  {id:'peopleInformed',group:'Resources',label:'People informed',type:'text',help:'People informed about the activity.'},
+  {id:'plants',group:'Resources',label:'Plant(s) involved',type:'text',help:'Plants involved in the activity.'},
+  {id:'requestedStart',group:'Time',label:'Requested start date',type:'date',help:'Date requested by the initiator.'},
+  {id:'productOwnershipSplit',group:'Financials',label:'Divisional split, by Product ownership',type:'text',help:'Divisional split by product ownership.'},
+  {id:'profitCenterSplit',group:'Financials',label:'Divisional split, by Profit center',type:'text',help:'Divisional split by profit center.'},
+  {id:'mpiRelevance',group:'Financials',label:'MPI relevance',type:'select',options:['Yes','No'],help:'Relevant for Purchasing activities.'},
+  {id:'priorityScore',group:'Financials',label:'Priority score',type:'text',auto:true,help:'Automatically calculated when available.'},
+  {id:'nextReview',group:'Status',label:'Next PMT review',type:'date',help:'Next planned PMT review.'}
+);
+const FIELD_ORDER=['title','description','purpose1','purpose2','complexity','scope','attachment','toolLink','initiator','function','driver','peopleInformed','functions','divisions','pmts','productLines','plants','capexOwner','peopleRoles','requestedStart','requestedDate','plannedStart','plannedCompletion','financialImpactDate','revenue','pctm','saving','productOwnershipSplit','profitCenterSplit','capex','opex','coh','mpiRelevance','priorityScore','priority','nextReview','activityStatus','statusComments','financeApproval'];
+FIELDS.forEach(field=>{if(['revenue','pctm','saving','capex','opex','coh'].includes(field.id))field.group='Financials';if(field.id==='peopleRoles')field.label='Functional roles';if(field.id==='complexity')field.options=['Simple','Complex'];if(field.id==='function')field.options=['PD','S&M','Manufacturing','Purchasing','Product quality','Supplier quality','Service','Ops strategy','Other'];if(field.id==='financeApproval')field.options=['Pending','Approved','Rejected'];field.rules=FIELD_RULES[field.id]||[]});
+FIELDS.find(field=>field.id==='attachment').help='Supporting file. Mandatory for complex activities.';
+FIELDS.find(field=>field.id==='coh').help='Estimated full-value-chain cost of hours. Mandatory for complex activities in IL1.3.';
+FIELDS.sort((first,second)=>FIELD_ORDER.indexOf(first.id)-FIELD_ORDER.indexOf(second.id));
+function normalizedPhase(phase){return phase==='IL1'?'IL1.1':PHASES.includes(phase)?phase:'IL1.1'}
+function fieldRule(field,phase,activity){
+  const index=PHASES.indexOf(normalizedPhase(phase)),rule=field.rules[index]||'',simple=activity.complexity==='Simple';
+  if(simple&&['coh','priority','nextReview'].includes(field.id))return '';
+  if(rule==='M'&&simple&&['functions','plannedStart','plannedCompletion'].includes(field.id))return 'O';
+  if(field.id==='attachment'&&index===0&&activity.complexity==='Complex')return 'M';
+  if(rule==='C'){
+    const required=field.id==='saving'?activity.purpose1==='Cost-out':field.id==='capexOwner'?Number(activity.capex)>0:field.id==='mpiRelevance'?activity.function==='Purchasing':['revenue','pctm'].includes(field.id)?activity.complexity==='Complex':false;
+    return required?'M':'O';
+  }
+  return rule;
+}
+function hasValue(value){return Array.isArray(value)?value.some(item=>txt(item)):value===0||!!txt(value)}
+const PORTFOLIO_FILTERS=[
+  {key:'lifecycle',label:'Lifecycle Phase'},
+  {key:'title',label:'Title',input:true},
+  {key:'productNumbers',label:'Product Numbers',input:true},
+  {key:'function',label:'Initiating Function'},
+  {key:'functionsLevel1',label:'Functions Involved Level 1'},
+  {key:'divisions',label:'Division(s) Involved'},
+  {key:'pmts',label:'PMT'},
+  {key:'purpose1',label:'Activity Type Level 1'},
+  {key:'typeLevel2',label:'Activity Type Level 2'},
+  {key:'id',label:'SAM ID',input:true},
+  {key:'purchasingFunction',label:'Purchasing Function'},
+  {key:'categoryManager',label:'Responsible Category Manager'},
+  {key:'activityDriver',label:'Activity Driver'},
+  {key:'activityState',label:'Activity State'},
+  {key:'priority',label:'PMT Priority'}
+];
+let activities=[],currentRole='User';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),txt=v=>String(v??'').trim();
+function get(r,...names){for(const n of names){const k=Object.keys(r).find(x=>txt(x).toLowerCase()===n.toLowerCase());if(k&&r[k]!==''&&r[k]!=null)return r[k]}return''}
+function mapLegacy(row,index){
+  const rawLifecycle=txt(get(row,'Activity state','Lifecycle Phase','Lifecycle','Activity Progress'));
+  const lifecycleMatch=/IL(?:1\.[123]|[1-5])/i.exec(rawLifecycle);
+  const priority=txt(get(row,'PMT Priority'));
+  return {
+    id:txt(get(row,'ID','PMT ID'))||`LEG-${index+1}`,
+    title:txt(get(row,'Title'))||'Untitled activity',
+    description:txt(get(row,'Description')),
+    initiator:txt(get(row,'Activity initiator','Activity Initiator')),
+    driver:txt(get(row,'Activity driver','Responsible Category Manager')),
+    activityDriver:txt(get(row,'Activity driver')),
+    categoryManager:txt(get(row,'Responsible Category Manager')),
+    purchasingFunction:txt(get(row,'Purchasing Function')),
+    functionsLevel1:txt(get(row,'Functions Involved Level 1')),
+    activityState:rawLifecycle,
+    function:txt(get(row,'Initiating function','Initiating Function')),
+    purpose1:txt(get(row,'Activity type lvl1','Activity Type Level 1')),
+    purpose2:txt(get(row,'Activity type lvl2','Activity Type Level 2','Purchasing Category')),
+    activityTypeLevel2:txt(get(row,'Activity type lvl2','Activity Type Level 2')),
+    scope:txt(get(row,'Scope','Part Numbers')),
+    activityStatus:txt(get(row,'Activity status','Activity Progress'))||'Not specified',
+    priority,
+    lifecycle:lifecycleMatch?lifecycleMatch[0].toUpperCase():'IL1',
+    saving:Number(get(row,'Estimated saving (Runrate)','Estimated Saving','Estimated Savings'))||0,
+    pctm:Number(get(row,'PCTM impacted'))||0,
+    revenue:Number(get(row,'Revenue impacted'))||0,
+    capex:Number(get(row,'CAPEX'))||0,
+    opex:Number(get(row,'OPEX'))||0,
+    coh:Number(get(row,'Cost of Hours (CoH)'))||0,
+    financialValues:{saving:get(row,'Estimated saving (Runrate)','Estimated Saving','Estimated Savings'),capex:get(row,'CAPEX'),opex:get(row,'OPEX'),otherCosts:get(row,'Other costs'),revenue:get(row,'Revenue impacted')},
+    functions:txt(get(row,'Function(s) involved','Functions Involved Level 2')),
+    divisions:txt(get(row,'Division(s) involved','Divisions involved')),
+    pmts:txt(get(row,'PMT(s) involved','PMT')),
+    productLines:txt(get(row,'Product line(s) involved')),
+    plannedStart:txt(get(row,'Planned start date')),
+    plannedCompletion:txt(get(row,'Planned completion date')),
+    requestedDate:txt(get(row,'Requested completion date')),
+    financialImpactDate:txt(get(row,'Financial impact date','Financial Impact Date')),
+    legacy:true,
+    prioritized:/prioritized/i.test(priority)&&!/not prioritized/i.test(priority)
+  };
+}
+async function load(){try{const r=await fetch(encodeURI(DB));if(!r.ok)throw Error();parse(await r.arrayBuffer())}catch(e){$('loadhelp').classList.remove('hide');activities=JSON.parse(localStorage.getItem('pmtLocal')||'[]');refresh()}}
+function parse(b){const w=XLSX.read(b,{type:'array'}),s=w.Sheets[w.SheetNames[0]],rows=XLSX.utils.sheet_to_json(s,{defval:''});activities=[...JSON.parse(localStorage.getItem('pmtLocal')||'[]'),...rows.map(mapLegacy)];$('loadhelp').classList.add('hide');refresh()}$('fileInput').onchange=async e=>e.target.files[0]&&parse(await e.target.files[0].arrayBuffer());
+function renderCreate(){
+  const fields=FIELDS.filter(field=>fieldRule(field,'IL1.1',{}));
+  const groups=[...new Set(fields.map(field=>field.group))];
+  $('createFields').innerHTML=groups.map(group=>`
+    <div class="form-section">
+      <h2>${group}</h2>
+      <div class="field-grid">${fields.filter(field=>field.group===group).map(field=>fieldHTML(field,'',fieldRule(field,'IL1.1',{}))).join('')}</div>
+    </div>`).join('');
+  $('initiator').value='Current user';
+  $('driver').value='Current user';
+  $('purpose1').onchange=()=>{
+    $('purpose2').innerHTML='<option value="">Select</option>'+(PURPOSE[$('purpose1').value]||[]).map(option=>`<option>${option}</option>`).join('');
+    updateFieldRequirements('IL1.1',$('createFields'));
+  };
+  ['complexity','function','capex'].forEach(id=>$(id).addEventListener('change',()=>updateFieldRequirements('IL1.1',$('createFields'))));
+  $('requestedDate').addEventListener('change',()=>{$('financialImpactDate').value=$('requestedDate').value});
+  updateFieldRequirements('IL1.1',$('createFields'));
+}
+function fieldHTML(field,value='',rule='O'){
+  const required=rule==='M'?'required':'';
+  const requiredMark=rule==='M'?'<span class="req">*</span>':'';
+  const locked=rule==='L'||rule==='A';
+  const helpIcon=`<span class="info" title="${esc(field.help)}">i</span>`;
+  let control;
+  if(field.type==='priorityStatus'){
+    const status=value||'Backlog';
+    control=currentRole==='Admin'
+      ? `<button type="button" class="btn alt priority-link" onclick="openPrioritizationForCurrentMA()">${esc(status)} · Open in Prioritization</button>`
+      : `<div class="priority-readonly"><span class="pill">${esc(status)}</span><span class="help">Admin prioritization is required before promotion to IL3.</span></div>`;
+  }else if(field.type==='textarea'){
+    control=`<textarea id="${field.id}" name="${field.id}" ${required}>${esc(value)}</textarea>`;
+  }else if(field.type==='multiselect'){
+    const selected=Array.isArray(value)?value:(value?String(value).split(',').map(item=>item.trim()).filter(Boolean):[]);
+    const choices=[...new Set([...(field.options||[]),...selected])];
+    const options=choices.map(option=>`<option value="${esc(option)}" ${selected.includes(option)?'selected':''}>${esc(option)}</option>`).join('');
+    const checkboxes=choices.map(option=>`<label><input type="checkbox" value="${esc(option)}" ${selected.includes(option)?'checked':''} onchange="updateMultiselect(this)">${esc(option)}</label>`).join('');
+    control=`<div class="multiselect"><select id="${field.id}" name="${field.id}" multiple tabindex="-1" aria-label="${esc(field.label)}" ${required} oninvalid="this.nextElementSibling.open=true">${options}</select><details><summary>${esc(selected.join(', ')||'Select')}</summary><div class="multiselect-options">${checkboxes}</div></details></div>`;
+  }else if(field.type==='select'){
+    const choices=[...(field.options||[])];
+    if(field.type==='select'&&value&&!choices.includes(value))choices.push(value);
+    const options=choices.map(option=>`<option ${Array.isArray(value)?value.includes(option)?'selected':'':value===option?'selected':''}>${esc(option)}</option>`).join('');
+    control=`<select id="${field.id}" name="${field.id}" ${required}><option value="">Select</option>${options}</select>`;
+  }else{
+    const hints={saving:'Example: 250000 DKK per year',pctm:'Example: 15%',revenue:'Example: 5000000 DKK',capex:'Example: 750000 DKK',coh:'Example: 1200 hours',opex:'Example: 150000 DKK'};
+    const placeholder=hints[field.id]||'';
+    control=`<input id="${field.id}" name="${field.id}" type="${field.type}" ${field.type==='file'?'':`value="${esc(value)}"`} placeholder="${placeholder}" ${field.type==='number'?'min="0" step="any"':''} ${field.auto?'readonly class="autofill"':''} ${required}>${field.type==='file'&&value?`<span class="help">${esc(value)}</span>`:''}`;
+  }
+  return `<div class="field ${field.type==='textarea'?'full':''}" data-field-id="${field.id}" data-rule="${rule}"><label>${field.label} <span class="requirement-mark">${requiredMark}</span> ${helpIcon}</label>${control}<span class="help">${esc(field.help)}${locked?' (Read-only)':''}</span></div>`;
+}
+function updateMultiselect(checkbox){
+  const dropdown=checkbox.closest('.multiselect'),select=dropdown.querySelector('select');
+  const checked=[...dropdown.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);
+  [...select.options].forEach(option=>option.selected=checked.includes(option.value));
+  dropdown.querySelector('summary').textContent=checked.join(', ')||'Select';
+}
+function updateFieldRequirements(phase,container,activity={}){
+  const values={...activity};
+  ['complexity','purpose1','function','capex'].forEach(id=>{const control=container.querySelector(`[name="${id}"]`);if(control)values[id]=control.value});
+  container.querySelectorAll('.field[data-field-id]').forEach(element=>{
+    const field=FIELDS.find(item=>item.id===element.dataset.fieldId),rule=fieldRule(field,phase,values),control=element.querySelector('input,select,textarea');
+    element.dataset.rule=rule;
+    element.querySelector('.requirement-mark').innerHTML=rule==='M'?'<span class="req">*</span>':'';
+    if(control){control.required=rule==='M'&&!(field.type==='file'&&activity[field.id]);control.disabled=rule==='L'||rule==='A';if(field.type==='multiselect')element.querySelectorAll('input[type="checkbox"]').forEach(input=>input.disabled=control.disabled);}
+  });
+  filterFields();
+}
+function roleUI(){currentRole=$('role').value;document.querySelectorAll('.role-pmt').forEach(x=>x.hidden=currentRole==='User');document.querySelectorAll('.role-admin').forEach(x=>x.hidden=currentRole!=='Admin')}$('role').onchange=roleUI;
+document.querySelector('.side').insertAdjacentHTML('beforeend','<h3>Self Service</h3><button class="nav" data-page="whereUsed">Where Used Analysis</button><button class="nav" data-page="analysisProgress">Analysis in Progress</button>');
+const ANALYSIS_STORAGE='pmtWhereUsedAnalyses';
+let whereUsedMessageTimer;
+function renderAnalysisProgress(){
+  const analyses=JSON.parse(localStorage.getItem(ANALYSIS_STORAGE)||'[]');
+  $('analysisProgressRows').innerHTML=analyses.map(analysis=>`<tr><td>${esc(analysis.id)}</td><td>${esc(analysis.title)}</td><td>${esc(new Date(analysis.startedAt).toLocaleString())}</td></tr>`).join('')||'<tr><td colspan="3">No analyses in progress.</td></tr>';
+}
+function recordWhereUsedAnalysis(activity){
+  const analyses=JSON.parse(localStorage.getItem(ANALYSIS_STORAGE)||'[]').filter(analysis=>analysis.id.toLowerCase()!==txt(activity.id).toLowerCase());
+  analyses.unshift({id:activity.id,title:activity.title,startedAt:new Date().toISOString()});
+  localStorage.setItem(ANALYSIS_STORAGE,JSON.stringify(analyses));
+}
+function whereUsedLabel(activity){return `${activity.id} — ${activity.title}`}
+function updateWhereUsedOptions(){
+  const query=txt($('whereUsedSearch').value).toLowerCase();
+  const labels=new Set(activities.filter(activity=>normalizedPhase(activity.lifecycle).startsWith('IL1.')).map(whereUsedLabel).filter(label=>label.toLowerCase().includes(query)));
+  $('whereUsedOptions').innerHTML=[...labels].map(label=>`<option value="${esc(label)}">${esc(label)}</option>`).join('')||'<option disabled>No matching IL1 activities</option>';
+}
+function showWhereUsedOptions(show){
+  $('whereUsedOptions').classList.toggle('hide',!show);
+  $('whereUsedSearch').setAttribute('aria-expanded',String(show));
+}
+$('whereUsedSearch').onfocus=()=>{updateWhereUsedOptions();showWhereUsedOptions(true)};
+$('whereUsedSearch').oninput=()=>{updateWhereUsedOptions();showWhereUsedOptions(true);clearTimeout(whereUsedMessageTimer);$('whereUsedMessage').classList.add('hide')};
+$('whereUsedSearch').onkeydown=event=>{if(event.key==='ArrowDown'){event.preventDefault();$('whereUsedOptions').focus()}else if(event.key==='Escape')showWhereUsedOptions(false)};
+$('whereUsedOptions').onchange=()=>{$('whereUsedSearch').value=$('whereUsedOptions').value;$('whereUsedSearch').focus();showWhereUsedOptions(false)};
+$('whereUsedOptions').onkeydown=event=>{if(event.key==='Escape'){$('whereUsedSearch').focus();showWhereUsedOptions(false)}};
+document.querySelector('.where-used-search').addEventListener('focusout',event=>{if(!event.currentTarget.contains(event.relatedTarget))showWhereUsedOptions(false)});
+$('whereUsedForm').onsubmit=event=>{
+  event.preventDefault();
+  const query=txt($('whereUsedSearch').value).toLowerCase();
+  const matches=activities.filter(activity=>normalizedPhase(activity.lifecycle).startsWith('IL1.')&&[activity.id,activity.title,whereUsedLabel(activity)].some(value=>txt(value).toLowerCase()===query));
+  const matchIds=new Set(matches.map(activity=>txt(activity.id).toLowerCase()));
+  const valid=matchIds.size===1;
+  const message=$('whereUsedMessage');
+  clearTimeout(whereUsedMessageTimer);
+  message.classList.toggle('bad',!valid);
+  if(valid){
+    const activity=matches.find(item=>whereUsedLabel(item).toLowerCase()===query)||matches[0];
+    recordWhereUsedAnalysis(activity);
+    message.innerHTML='Analysis started. <a href="#analysisProgress">View analysis in progress</a>';
+    message.querySelector('a').onclick=linkEvent=>{linkEvent.preventDefault();clearTimeout(whereUsedMessageTimer);message.classList.add('hide');go('analysisProgress')};
+    whereUsedMessageTimer=setTimeout(()=>message.classList.add('hide'),5000);
+    $('whereUsedForm').reset();
+    updateWhereUsedOptions();
+  }else{
+    message.textContent='Select one IL1 activity by ID or from the suggestions.';
+  }
+  message.classList.remove('hide');
+};
+function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===id));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('on',x.dataset.page===id));$('heading').textContent={home:'Activity Management',create:'Create activity',portfolio:'Activity portfolio',lifecycle:'Mature activity',priority:'Prioritization',whereUsed:'Where Used Analysis',analysisProgress:'Analysis in Progress'}[id];$('portfolioFilters').classList.toggle('hide',id!=='portfolio');$('priorityFieldFilters').classList.toggle('hide',id!=='priority');$('formFilters').classList.toggle('hide',id==='portfolio'||id==='priority');updateFilterBadge();if(id==='whereUsed')updateWhereUsedOptions();if(id==='analysisProgress')renderAnalysisProgress()}document.querySelectorAll('[data-page]').forEach(x=>x.onclick=()=>go(x.dataset.page));document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go));
+function portfolioFilterValues(activity,key){
+  const value=key==='lifecycle'?normalizedPhase(activity.lifecycle):key==='productNumbers'?activity.scope:key==='typeLevel2'?(activity.legacy?activity.activityTypeLevel2:activity.purpose2):key==='activityDriver'?(activity.legacy?activity.activityDriver:activity.driver):key==='activityState'?(activity.activityState||activity.lifecycle):activity[key];
+  const values=Array.isArray(value)?value:(key==='divisions'||key==='pmts'?txt(value).split(','):[value]);
+  return values.map(txt).filter(Boolean);
+}
+function refreshPortfolioOptions(){PORTFOLIO_FILTERS.filter(filter=>!filter.input).forEach(filter=>{const values=[...new Set(activities.flatMap(activity=>portfolioFilterValues(activity,filter.key)))].sort((first,second)=>first.localeCompare(second));['portfolio','priority'].forEach(prefix=>{const select=$(prefix+'-'+filter.key),selected=select.value;select.innerHTML=`<option value="">${esc(filter.label)}</option>`+values.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');if(values.includes(selected))select.value=selected})})}
+function refresh(){refreshPortfolioOptions();updateIdSuggestions('portfolio');updateIdSuggestions('priority');updateFilterBadge();renderTable();dashboard();priority();if($('whereUsed').classList.contains('on'))updateWhereUsedOptions()}
+function matchesActivityFilters(activity,prefix){return PORTFOLIO_FILTERS.every(filter=>{const selected=txt($(prefix+'-'+filter.key).value).toLowerCase();return !selected||portfolioFilterValues(activity,filter.key).some(value=>filter.input?value.toLowerCase().includes(selected):value.toLowerCase()===selected)})}
+function filtered(){return activities.filter(activity=>matchesActivityFilters(activity,'portfolio'))}
+function renderTable(){const a=filtered();$('rows').innerHTML=a.slice(0,1000).map(x=>`<tr class="${isDenied(x)?'denied-row':''}" data-id="${esc(x.id)}"><td><b>${esc(x.id)}</b></td><td>${esc(x.title)}</td><td>${esc(x.purpose1)}</td><td>${esc(x.purpose2)}</td><td>${esc(x.driver||x.initiator)}</td><td>${esc(Array.isArray(x.functions)?x.functions.join(', '):(x.functions||x.functionsLevel1))}</td><td>${statusMarkup(x)}</td><td><span class="pill">${esc(normalizedPhase(x.lifecycle))}</span></td></tr>`).join('')||'<tr><td colspan="8">No matching activities.</td></tr>';document.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>detail(r.dataset.id))}
+function show(v){return v===0?'0':(v||'Not provided')}
+const ICON_BASE='UI_DEV/ICONS_LOGOS/';
+function isDenied(a){return /denied|rejected/i.test([a.priority,a.activityStatus].join(' '))}
+function stateIcon(a){if(isDenied(a))return `${ICON_BASE}warning-circle_outline.svg`;if(a.lifecycle==='IL5'||/complete|approved/i.test(a.activityStatus||''))return `${ICON_BASE}check-circle_outline.svg`;if(/challenged|decision required|error/i.test(a.activityStatus||''))return `${ICON_BASE}error_outline.svg`;return ''}
+function statusMarkup(a){const status=txt(a.activityStatus),style={'on track':'status-on-track','challenged':'status-challenged','decision required':'status-decision-required'}[status.toLowerCase()]||'';return `<span class="${style}">${esc(status)}</span>`}
+function detail(id){const a=activities.find(x=>x.id===id),rows=FIELDS.map(f=>[f.label,a[f.id]]).filter(x=>x[1]!==undefined&&x[1]!=='');$('modalBody').innerHTML=`<h2><span class="state-label"><img class="ui-icon" src="${stateIcon(a)}" alt="">${esc(a.id)} — ${esc(a.title)}</span></h2><p>${esc(a.description||'No description provided')}</p><div class="steps">${PHASES.map((phase,index)=>`<div class="step ${index<=PHASES.indexOf(normalizedPhase(a.lifecycle))?'done':''}">${phase}</div>`).join('')}</div>${rows.map(([k,v])=>`<div class="metric"><b>${k}</b><span>${esc(show(Array.isArray(v)?v.join(', '):v))}</span></div>`).join('')}${currentRole!=='User'?`<div class="actions"><button class="btn" onclick="openLife('${esc(a.id)}')">Edit / mature</button></div>`:'<div class="notice">Users can view but not edit or mature activities.</div>'}`;$('modal').style.display='grid'}function openLife(id){$('modal').style.display='none';go('lifecycle');$('lifeId').value=id;findLife()}
+function dashboard(){const visible=filtered();$('kCount').textContent=visible.length;$('kIL2').textContent=visible.filter(x=>x.lifecycle==='IL2').length;$('kIL4').textContent=visible.filter(x=>x.lifecycle==='IL4').length;$('kIL5').textContent=visible.filter(x=>x.lifecycle==='IL5').length;drawBars()}
+const pieColors=['#11497B','#47A6FF','#4AA22C','#F6AA33','#E33353','#7A59A8','#008C82','#EDB99F','#6C7884','#C19A30','#C8DBC8','#126AF3'];
+let pieChart=null,selectedActivityType=null;
+$('dashType').insertAdjacentHTML('beforeend','<option value="functionPie">Initiating function (pie)</option><option value="activityTypePie">Activity type (pie)</option><option value="financial">Financial overview</option>');
+$('bars').insertAdjacentHTML('afterend','<div id="dashPie" class="panel pie-dashboard hide"><button id="pieBack" class="btn alt pie-back hide" type="button">Back to Activity Type Level 1</button><h2 id="pieTitle"></h2><div id="pieMessage" class="notice hide"></div><div class="pie-layout"><div class="pie-canvas"><canvas id="pieCanvas" role="img"></canvas></div><div id="pieLegend" class="pie-legend"></div></div></div>');
+$('dashPie').insertAdjacentHTML('afterend',`<div id="financialView" class="hide"><div class="toolbar financial-toolbar"><div><label for="financialMetric">Financial metric</label><select id="financialMetric"><option value="saving">Estimated saving (runrate)</option><option value="capex">CAPEX</option><option value="opex">OPEX</option><option value="otherCosts">Other costs</option><option value="revenue">Revenue impacted</option></select></div><div><label for="financialAxis">X-axis</label><select id="financialAxis"><option value="year">Financial impact year</option><option value="time">Financial impact month</option><option value="divisions">Division(s) involved</option><option value="function">Initiating function</option></select></div><div id="financialModeControl"><label for="financialMode">Time view</label><select id="financialMode"><option value="cumulative">Cumulative</option><option value="monthly">By period</option></select></div><div><label for="financialFrom">From month</label><input id="financialFrom" type="month"></div><div><label for="financialTo">To month</label><input id="financialTo" type="month"></div></div><div class="panel"><div class="financial-heading"><h2 id="financialTitle"></h2><p id="financialUnit"></p></div><p id="financialDuplicates" class="financial-warning hide"></p><div id="financialStats" class="financial-stats"><div class="financial-stat"><span id="financialTotalLabel">Total</span><strong id="financialTotal"></strong></div><div class="financial-stat"><span>Records plotted</span><strong id="financialRecords"></strong></div><div class="financial-stat"><span>Records excluded</span><strong id="financialExcluded"></strong></div></div><div id="financialMessage" class="notice financial-message hide" role="status"></div><div class="financial-chart-frame"><canvas id="financialFixedAxis" class="financial-axis-fixed hide" aria-hidden="true"></canvas><div class="financial-chart-scroll"><div id="financialCanvasBox" class="financial-canvas"><canvas id="financialCanvas" role="img"></canvas></div></div></div><p id="financialNote" class="financial-note"></p></div></div>`);
+const FINANCIAL_METRICS={saving:{label:'Estimated saving (runrate)',unit:'DKK/year'},capex:{label:'CAPEX',unit:'DKK'},opex:{label:'OPEX',unit:'DKK'},otherCosts:{label:'Other costs',unit:'DKK'},revenue:{label:'Revenue impacted',unit:'DKK'}};
+const FINANCIAL_STAGES=PHASES;
+const FINANCIAL_COLORS=['#C8DBC8','#4AA22C','#008C82','#F6AA33','#47A6FF','#126AF3','#11497B'];
+let financialChart=null;
+function financialDate(value){
+  if(value===null||value===undefined||txt(value)==='')return '';
+  const raw=txt(value);
+  if(/^\d+(?:\.\d+)?$/.test(raw)){
+    if(typeof XLSX==='undefined')return '';
+    const date=XLSX.SSF.parse_date_code(Number(raw));
+    return date&&date.y&&date.m?`${date.y}-${String(date.m).padStart(2,'0')}`:'';
+  }
+  const match=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(raw);
+  if(!match)return '';
+  const date=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));
+  return date.getUTCFullYear()===Number(match[1])&&date.getUTCMonth()+1===Number(match[2])&&date.getUTCDate()===Number(match[3])?`${match[1]}-${match[2]}`:'';
+}
+function buildFinancialData(records,metric,axis,mode,from='',to=''){
+  const groups=new Map(),ids=new Map(),isTime=axis==='time'||axis==='year',hasRange=!!(from||to);let total=0,plotted=0,excluded=0,missingDate=0,missingValue=0,outsideRange=0;
+  records.forEach(activity=>{
+    const raw=activity.legacy?(activity.financialValues||{})[metric]:activity[metric];
+    if(raw===null||raw===undefined||txt(raw)===''||!Number.isFinite(Number(raw))){excluded++;missingValue++;return}
+    const date=isTime||hasRange?financialDate(activity.financialImpactDate):'';
+    if((isTime||hasRange)&&!date){excluded++;missingDate++;return}
+    if(hasRange&&((from&&date<from)||(to&&date>to))){excluded++;outsideRange++;return}
+    const category=isTime?(axis==='year'?date.slice(0,4):date):txt(activity[axis])||'Not specified';
+    const amount=Number(raw),stage=normalizedPhase(activity.lifecycle);
+    if(!groups.has(category))groups.set(category,Object.fromEntries(FINANCIAL_STAGES.map(item=>[item,0])));
+    groups.get(category)[stage]+=amount;total+=amount;plotted++;
+    const id=txt(activity.id).toLowerCase();if(id)ids.set(id,(ids.get(id)||0)+1);
+  });
+  let labels=[...groups.keys()].sort((first,second)=>first==='Not specified'?1:second==='Not specified'?-1:first.localeCompare(second)),spanTooLarge=false;
+  if(isTime&&labels.length){
+    const period=label=>axis==='year'?Number(label):Number(label.slice(0,4))*12+Number(label.slice(5,7))-1;
+    const start=period(from?(axis==='year'?from.slice(0,4):from):labels[0]),end=period(to?(axis==='year'?to.slice(0,4):to):labels[labels.length-1]);
+    if(end-start>600){spanTooLarge=true;labels=[]}else{
+      labels=Array.from({length:end-start+1},(_,index)=>{const value=start+index;return axis==='year'?String(value):`${Math.floor(value/12)}-${String(value%12+1).padStart(2,'0')}`});
+      labels.forEach(label=>{if(!groups.has(label))groups.set(label,Object.fromEntries(FINANCIAL_STAGES.map(stage=>[stage,0]))) });
+    }
+  }
+  const running=Object.fromEntries(FINANCIAL_STAGES.map(stage=>[stage,0]));
+  const datasets=FINANCIAL_STAGES.map((stage,index)=>({label:`${stage} · ${PHASE_NAMES[stage]}`,data:labels.map(label=>{const amount=groups.get(label)[stage];running[stage]+=amount;return isTime&&mode==='cumulative'?running[stage]:amount}),backgroundColor:FINANCIAL_COLORS[index],stack:'financial'}));
+  return {labels,datasets,total,plotted,excluded,missingDate,missingValue,outsideRange,spanTooLarge,repeatedIds:[...ids.values()].filter(count=>count>1).length};
+}
+const fixedFinancialAxis={id:'fixedFinancialAxis',afterDraw(chart){
+  const scale=chart.scales.y,axis=$('financialFixedAxis');
+  if(!scale||!scale.right||!chart.width||!chart.height)return;
+  const ratio=chart.canvas.width/chart.width,width=Math.ceil(scale.right),height=Math.ceil(scale.bottom);
+  axis.width=Math.ceil(width*ratio);axis.height=Math.ceil(height*ratio);
+  axis.style.width=`${width}px`;axis.style.height=`${height}px`;
+  const context=axis.getContext('2d');
+  context.fillStyle=getComputedStyle(document.body).getPropertyValue('--surface').trim();
+  context.fillRect(0,0,axis.width,axis.height);
+  context.drawImage(chart.canvas,0,0,axis.width,axis.height,0,0,axis.width,axis.height);
+  axis.classList.remove('hide');
+}};
+function drawFinancial(){
+  const metric=$('financialMetric').value,axis=$('financialAxis').value,mode=$('financialMode').value,from=$('financialFrom').value,to=$('financialTo').value,definition=FINANCIAL_METRICS[metric],isTime=axis==='time'||axis==='year';
+  $('financialModeControl').classList.toggle('hide',!isTime);
+  $('financialTitle').textContent=definition.label+(isTime&&mode==='cumulative'?' · cumulative':'');
+  $('financialUnit').textContent=definition.unit;
+  if(financialChart){financialChart.destroy();financialChart=null}
+  $('financialFixedAxis').classList.add('hide');
+  const invalidRange=from&&to&&from>to;
+  $('financialStats').classList.toggle('hide',!!invalidRange);
+  if(invalidRange){$('financialDuplicates').classList.add('hide');$('financialNote').textContent='';$('financialMessage').textContent='The start month must be on or before the end month.';$('financialMessage').classList.remove('hide');$('financialCanvasBox').classList.add('hide');return}
+  const result=buildFinancialData(filtered(),metric,axis,mode,from,to);
+  $('financialTotalLabel').textContent=isTime?'Total with impact date':'Total';
+  $('financialTotal').textContent=new Intl.NumberFormat('en-DK',{maximumFractionDigits:2}).format(result.total)+' '+definition.unit;
+  $('financialRecords').textContent=result.plotted.toLocaleString();
+  $('financialExcluded').textContent=result.excluded.toLocaleString();
+  const notes=[];if(result.missingValue)notes.push(`${result.missingValue.toLocaleString()} records have no numeric value`);if(result.missingDate)notes.push(`${result.missingDate.toLocaleString()} records have no valid financial impact date`);if(result.outsideRange)notes.push(`${result.outsideRange.toLocaleString()} records fall outside the selected time range`);if(isTime&&mode==='cumulative'&&from)notes.push('Cumulative totals begin at the selected start month');if(axis==='divisions')notes.push('Activities with multiple divisions are shown as a combined group, without allocating amounts');
+  $('financialNote').textContent=notes.length?notes.join('. ')+'.':'';
+  $('financialDuplicates').textContent=result.repeatedIds?`${result.repeatedIds.toLocaleString()} activity IDs have multiple distinct records in these results; amounts may be counted more than once.`:'';
+  $('financialDuplicates').classList.toggle('hide',!result.repeatedIds);
+  $('financialCanvas').setAttribute('aria-label',`${definition.label} by ${axis==='time'?'financial impact month':axis==='year'?'financial impact year':axis==='divisions'?'division':'initiating function'} in ${definition.unit}`);
+  const message=!result.plotted?'No records with a valid value'+(isTime?' and financial impact date':'')+'.':result.spanTooLarge?'The date range is too large to chart. Select a different time scale.':typeof Chart==='undefined'?'The chart could not be loaded.':'';
+  $('financialMessage').textContent=message;
+  $('financialMessage').classList.toggle('hide',!message);
+  $('financialCanvasBox').classList.toggle('hide',!!message);
+  if(message)return;
+  $('financialCanvasBox').style.width=`${Math.min(14000,Math.max(620,result.labels.length*54))}px`;
+  $('financialCanvasBox').style.minWidth='100%';
+  const dark=document.body.dataset.theme==='dark',text=dark?'#E9F1F7':'#092844',grid=dark?'rgba(191,211,227,.22)':'rgba(9,40,68,.12)';
+  if(dark)result.datasets.forEach(dataset=>{dataset.borderColor='#E9F1F7';dataset.borderWidth=1});
+  financialChart=new Chart($('financialCanvas'),{type:'bar',data:{labels:result.labels,datasets:result.datasets},plugins:[fixedFinancialAxis],options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:text}},tooltip:{callbacks:{label:context=>`${context.dataset.label}: ${new Intl.NumberFormat('en-DK',{maximumFractionDigits:2}).format(context.raw)} ${definition.unit}`}}},scales:{x:{stacked:true,ticks:{color:text,maxRotation:60,minRotation:axis==='time'?45:0},grid:{display:false}},y:{stacked:true,title:{display:true,text:`${definition.label} (${definition.unit})`,color:text},ticks:{color:text,callback:value=>new Intl.NumberFormat('en-DK',{notation:'compact',maximumFractionDigits:1}).format(value)},grid:{color:grid}}}}});
+}
+['financialMetric','financialAxis','financialMode','financialFrom','financialTo'].forEach(id=>$(id).onchange=drawFinancial);
+function drawPie(key){
+  const isActivityType=key==='activityTypePie';
+  const drillDown=isActivityType&&selectedActivityType!==null;
+  const counts=new Map();
+  filtered().forEach(activity=>{
+    const level1=txt(activity.purpose1);
+    if(drillDown&&level1!==selectedActivityType)return;
+    const level2=activity.legacy?activity.activityTypeLevel2:activity.purpose2;
+    const value=txt(isActivityType?(drillDown?level2:activity.purpose1):activity.function);
+    counts.set(value,(counts.get(value)||0)+1);
+  });
+  const entries=[...counts.entries()].sort((first,second)=>second[1]-first[1]||first[0].localeCompare(second[0]));
+  const labels=entries.map(([value])=>value||'Not specified');
+  const colors=entries.map((entry,index)=>pieColors[index%pieColors.length]);
+  const title=isActivityType?(drillDown?`Activity Type Level 2: ${selectedActivityType||'Not specified'}`:'Activity Type Level 1'):'Initiating function';
+  $('pieTitle').textContent=title;
+  $('pieCanvas').setAttribute('aria-label',title);
+  $('pieBack').classList.toggle('hide',!drillDown);
+  $('pieLegend').innerHTML=entries.map(([value,count],index)=>`<${isActivityType&&!drillDown?'button':'div'} class="pie-legend-item" ${isActivityType&&!drillDown?`type="button" data-index="${index}"`:''}><span class="pie-swatch" style="background:${colors[index]}"></span><span>${esc(value||'Not specified')}</span><span class="pie-count">${count}</span></${isActivityType&&!drillDown?'button':'div'}>`).join('');
+  $('pieLegend').querySelectorAll('[data-index]').forEach(button=>button.onclick=()=>{selectedActivityType=entries[Number(button.dataset.index)][0];drawPie(key)});
+  if(pieChart){pieChart.destroy();pieChart=null}
+  const message=!entries.length?'No activities to display.':typeof Chart==='undefined'?'The chart could not be loaded. The activity counts are shown below.':'';
+  $('pieMessage').textContent=message;
+  $('pieMessage').classList.toggle('hide',!message);
+  if(!entries.length||typeof Chart==='undefined')return;
+  pieChart=new Chart($('pieCanvas'),{type:'pie',data:{labels,datasets:[{data:entries.map(entry=>entry[1]),backgroundColor:colors,borderColor:'#FFFFFF',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},onClick:(event,elements)=>{if(isActivityType&&!drillDown&&elements.length){const selected=entries[elements[0].index][0];queueMicrotask(()=>{selectedActivityType=selected;drawPie(key)})}}}});
+}
+function drawBars(){
+  const key=$('dashType').value;
+  const isPie=key==='functionPie'||key==='activityTypePie';
+  const isFinancial=key==='financial';
+  $('bars').classList.toggle('hide',isPie||isFinancial);
+  $('dashPie').classList.toggle('hide',!isPie);
+  $('financialView').classList.toggle('hide',!isFinancial);
+  if(isFinancial){if(pieChart){pieChart.destroy();pieChart=null}drawFinancial();return}
+  if(financialChart){financialChart.destroy();financialChart=null}
+  if(isPie){drawPie(key);return}
+  if(pieChart){pieChart.destroy();pieChart=null}
+  const counts={};
+  filtered().forEach(activity=>{const value=key==='lifecycle'?normalizedPhase(activity.lifecycle):key==='status'?(activity.activityStatus||'Not specified'):key==='function'?(activity.function||'Not specified'):(activity.purpose1||'Not specified');counts[value]=(counts[value]||0)+1});
+  const top=Object.entries(counts).sort((first,second)=>second[1]-first[1]).slice(0,12),max=Math.max(...top.map(entry=>entry[1]),1);
+  $('bars').innerHTML=top.map(([label,count])=>`<div><span>${esc(label)}</span><div class="barbg"><div class="bar" style="width:${count/max*100}%"></div></div><b>${count}</b></div>`).join('');
+}
+$('pieBack').onclick=()=>{selectedActivityType=null;drawPie('activityTypePie')};
+$('dashType').onchange=()=>{selectedActivityType=null;drawBars()};
+document.querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{document.querySelectorAll('[data-view]').forEach(y=>y.classList.toggle('on',x===y));$('tableView').classList.toggle('hide',x.dataset.view!=='tableView');$('dashView').classList.toggle('hide',x.dataset.view!=='dashView');dashboard()});
+$('createForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a={id:'Activity-'+Date.now().toString().slice(-7),lifecycle:'IL1.1',legacy:false,prioritized:false,activityStatus:'Not started'};FIELDS.forEach(field=>{if(fieldRule(field,'IL1.1',{}))a[field.id]=field.type==='file'?(f.get(field.id)?.name||''):field.type==='multiselect'?f.getAll(field.id).filter(Boolean):f.get(field.id)});a.initiator=$('initiator').value;a.driver=$('driver').value;a.financialImpactDate=$('financialImpactDate').value;activities.unshift(a);save();refresh();e.target.reset();renderCreate();go('portfolio');alert(`${a.id} created in IL1.1.`)};
+function currentRequirements(phase,activity){return FIELDS.filter(field=>fieldRule(field,phase,activity)==='M'&&field.type!=='priorityStatus')}
+$('lifeFind').onclick=findLife;
+function findLife(){
+  const a=activities.find(x=>x.id.toLowerCase()===$('lifeId').value.trim().toLowerCase());
+  if(!a){$('lifeArea').innerHTML='<div class="notice bad">No activity found with that exact ID.</div>';return}
+  if(!a.priority||/not prioritized/i.test(a.priority))a.priority='Backlog';
+  const phase=normalizedPhase(a.lifecycle),index=PHASES.indexOf(phase),fields=FIELDS.filter(field=>fieldRule(field,phase,a)),missing=currentRequirements(phase,a).filter(field=>!hasValue(a[field.id]));
+  $('lifeArea').innerHTML=`<div class="steps">${PHASES.map((step,i)=>`<div class="step ${i<index?'done':i===index?'current':''}">${step}<br><small>${PHASE_NAMES[step]}</small></div>`).join('')}</div><div class="panel" data-priority-id="${esc(a.id)}"><h2>${esc(a.id)} — ${esc(a.title)}</h2><p><b>${PHASE_NAMES[phase]}</b></p>${missing.length?`<div class="notice bad">Missing mandatory data: ${missing.map(field=>esc(field.label)).join(', ')}</div>`:'<div class="notice good">All mandatory data for this phase is present.</div>'}<div class="stage-groups">${[...new Set(fields.map(field=>field.group))].map(group=>`<div class="stage-group"><h3>${group}</h3>${fields.filter(field=>field.group===group).map(field=>fieldHTML(field,a[field.id]??'',fieldRule(field,phase,a))).join('')}</div>`).join('')}</div><div class="actions"><button class="btn alt" onclick="saveStage('${esc(a.id)}')">Save updates</button>${index<PHASES.length-1?`<button class="btn" onclick="promote('${esc(a.id)}')">Promote to ${PHASES[index+1]}</button>`:''}</div></div>`;
+  const purpose=$('lifeArea').querySelector('[name="purpose1"]'),purpose2=$('lifeArea').querySelector('[name="purpose2"]');
+  if(purpose&&purpose2){const choices=[...(PURPOSE[purpose.value]||[])];if(a.purpose2&&!choices.includes(a.purpose2))choices.push(a.purpose2);purpose2.innerHTML='<option value="">Select</option>'+choices.map(option=>`<option ${option===a.purpose2?'selected':''}>${esc(option)}</option>`).join('');purpose.onchange=()=>{purpose2.innerHTML='<option value="">Select</option>'+(PURPOSE[purpose.value]||[]).map(option=>`<option>${esc(option)}</option>`).join('');updateFieldRequirements(phase,$('lifeArea'),a)}}
+  ['complexity','function','capex'].forEach(id=>{const control=$('lifeArea').querySelector(`[name="${id}"]`);if(control)control.addEventListener('change',()=>updateFieldRequirements(phase,$('lifeArea'),a))});
+  updateFieldRequirements(phase,$('lifeArea'),a);
+}
+function saveStage(id){const a=activities.find(x=>x.id===id),phase=normalizedPhase(a.lifecycle);if(a.legacy)return alert('Legacy Excel records are read-only.');FIELDS.forEach(field=>{const el=$('lifeArea').querySelector(`[name="${field.id}"]`),rule=fieldRule(field,phase,a);if(el&&rule&&!['L','A'].includes(rule)){if(field.type==='file'){if(el.files.length)a[field.id]=el.files[0].name}else a[field.id]=field.type==='multiselect'?[...el.selectedOptions].map(option=>option.value).filter(Boolean):el.value}});save();refresh();findLife()}
+function promote(id){const a=activities.find(x=>x.id===id),phase=normalizedPhase(a.lifecycle);if(a.legacy)return alert('Legacy Excel records are read-only.');saveStage(id);const missing=currentRequirements(phase,a).filter(field=>!hasValue(a[field.id]));if(missing.length)return alert('Complete the mandatory fields before promotion: '+missing.map(field=>field.label).join(', '));if(phase==='IL2'&&a.complexity!=='Simple'&&!a.prioritized)return alert('This Maintenance Activity is in the Backlog. An Admin must prioritize it before it can move to IL3.');a.lifecycle=PHASES[PHASES.indexOf(phase)+1];save();refresh();findLife()}
+function openPrioritizationForCurrentMA(){if(currentRole!=='Admin')return;const id=$('lifeId').value.trim();go('priority');priority();openPriorityDetail(id)}
+function save(){localStorage.setItem('pmtLocal',JSON.stringify(activities.filter(x=>!x.legacy)))}
+function priorityStatus(a){if(/rejected|denied/i.test(a.priority||''))return'rejected';if(a.prioritized||/prioritized/i.test(a.priority||'')&&!/not prioritized/i.test(a.priority||''))return'prioritized';if(/backlog|not prioritized/i.test(a.priority||''))return'backlog';return'none'}
+function priority(){const search=($('prioritySearch')?.value||'').toLowerCase(),filter=$('priorityStatusFilter')?.value||'all';const q=activities.filter(a=>{const state=priorityStatus(a);return a.lifecycle==='IL2'&&matchesActivityFilters(a,'priority')&&(!search||[a.id,a.title].join(' ').toLowerCase().includes(search))&&(filter==='all'||state===filter)});$('priorityDetail').classList.add('hide');$('priorityQueue').classList.toggle('hide',document.querySelector('[data-pr="compare"]').classList.contains('on'));$('priorityQueue').innerHTML=q.slice(0,200).map(a=>{const state=priorityStatus(a),label={none:'None',backlog:'Backlog',rejected:'Rejected',prioritized:'Prioritized'}[state];return`<div class="panel priority-card ${state==='rejected'?'denied-row':''}" onclick="openPriorityDetail('${esc(a.id)}')"><div class="priority-card-head"><h2><span class="state-label"><img class="ui-icon" src="${stateIcon(a)}" alt="">${esc(a.id)} — ${esc(a.title)}</span></h2><span><span class="pill">${label}</span> <button type="button" class="btn alt compare-shortcut" onclick="event.stopPropagation();addToCompare('${esc(a.id)}')">Compare</button> <span class="open-hint">Open Maintenance Activity →</span></span></div><div class="compare"><div>${[['Purpose',[a.purpose1,a.purpose2].filter(Boolean).join(' → ')],['PCTM impacted',a.pctm],['Revenue impacted',a.revenue],['Estimated saving',a.saving]].map(([k,v])=>`<div class="metric"><b>${k}</b><span>${esc(show(v))}</span></div>`).join('')}</div><div>${[['CAPEX',a.capex],['OPEX',a.opex],['Cost of Hours',a.coh],['Complexity',a.complexity]].map(([k,v])=>`<div class="metric"><b>${k}</b><span>${esc(show(v))}</span></div>`).join('')}</div></div></div>`}).join('')||'<div class="notice">No activities match the selected filters.</div>';const all=activities.filter(x=>x.lifecycle==='IL2'),options='<option value="">Select activity</option>'+all.map(x=>`<option value="${esc(x.id)}">${esc(x.id)} — ${esc(x.title)}</option>`).join('');['cmpA','cmpB'].forEach(id=>{const select=$(id),selected=select.value;select.innerHTML=options;select.value=selected});compare()}
+function openPriorityDetail(id){const a=activities.find(x=>x.id===id);if(!a||a.lifecycle!=='IL2')return;const pState=priorityStatus(a);$('priorityQueue').classList.add('hide');$('comparePane').classList.add('hide');$('priorityDetail').classList.remove('hide');const sections=[['Description',[['Title',a.title],['Description',a.description],['Purpose Level 1',a.purpose1],['Purpose Level 2',a.purpose2],['Complexity',a.complexity],['Scope / Part numbers',a.scope],['Initiating function',a.function],['Functional tool',a.toolLink]]],['Impact',[['PCTM impacted',a.pctm],['Revenue impacted',a.revenue],['Estimated saving',a.saving]]],['Cost',[['CAPEX',a.capex],['OPEX',a.opex],['Cost of Hours',a.coh],['CAPEX owner',a.capexOwner]]],['Resources',[['Initiator',a.initiator],['Driver',a.driver],['Functions involved',Array.isArray(a.functions)?a.functions.join(', '):a.functions],['People / roles',a.peopleRoles],['Divisions',a.divisions],['PMTs',a.pmts],['Product lines',a.productLines]]],['Time',[['Requested completion',a.requestedDate],['Planned start',a.plannedStart],['Planned completion',a.plannedCompletion],['Financial impact',a.financialImpactDate]]],['Status',[['Lifecycle',a.lifecycle],['PMT Priority',a.priority||'Backlog'],['Activity status',a.activityStatus],['Status comments',a.statusComments]]]];$('priorityDetail').innerHTML=`<button class="btn alt back-link" onclick="closePriorityDetail()">← Back to queue</button><div class="priority-detail"><div class="priority-detail-head"><div><h2><span class="state-label"><img class="ui-icon" src="${stateIcon(a)}" alt="">${esc(a.id)} — ${esc(a.title)}</span></h2><p>${esc(a.description||'No description provided')}</p></div><span class="pill">${esc(a.priority||'Backlog')}</span></div><div class="priority-detail-grid">${sections.map(([t,items])=>`<section class="priority-detail-section"><h3>${t}</h3>${items.map(([k,v])=>`<div class="metric"><b>${k}</b><span>${esc(show(v))}</span></div>`).join('')}</section>`).join('')}</div><div class="actions">${a.lifecycle==='IL2'&&!a.prioritized?`<button class="btn" onclick="approveFromDetail('${esc(a.id)}')">Prioritize</button><button class="btn alt" onclick="setPriorityDecision('${esc(a.id)}','Backlog')">Keep in Backlog</button><button class="btn bad" onclick="setPriorityDecision('${esc(a.id)}','Rejected')">Reject</button>`:'<span class="notice good">This Maintenance Activity is already prioritized or no longer in IL2.</span>'}${pState==='rejected'?`<button class="btn bad" onclick="deleteRejectedMA('${esc(a.id)}')">Delete Maintenance Activity</button>`:''}</div></div>`;window.scrollTo({top:0,behavior:'smooth'})}
+function closePriorityDetail(){$('priorityDetail').classList.add('hide');$('priorityQueue').classList.remove('hide');priority()}
+function approveFromDetail(id){approve(id);openPriorityDetail(id)}
+function setPriorityDecision(id,decision){const a=activities.find(x=>x.id===id);if(!a||a.legacy)return alert('Legacy Excel records are read-only.');a.priority=decision;a.prioritized=false;save();refresh();openPriorityDetail(id)}
+function deleteRejectedMA(id){const a=activities.find(x=>x.id===id);if(!a||priorityStatus(a)!=='rejected')return;if(!confirm(`Delete rejected Maintenance Activity ${id}? This cannot be undone in the local prototype.`))return;if(a.legacy)return alert('Legacy Excel records are read-only and cannot be deleted.');activities=activities.filter(x=>x.id!==id);save();refresh();closePriorityDetail()}
+function approve(id){const a=activities.find(x=>x.id===id);if(currentRole!=='Admin'||!a||a.lifecycle!=='IL2')return;if(a.legacy)return alert('Legacy Excel records are read-only.');const missing=currentRequirements('IL2',a).filter(field=>!hasValue(a[field.id]));if(missing.length)return alert('Complete the mandatory fields before prioritization: '+missing.map(field=>field.label).join(', '));a.prioritized=true;a.priority='Prioritized';save();refresh();alert(`${id} prioritized. Promote it to IL3 from Mature activity.`)}document.querySelectorAll('[data-pr]').forEach(x=>x.onclick=()=>{document.querySelectorAll('[data-pr]').forEach(y=>y.classList.toggle('on',x===y));$('priorityDetail').classList.add('hide');$('priorityQueue').classList.toggle('hide',x.dataset.pr!=='queue');$('comparePane').classList.toggle('hide',x.dataset.pr!=='compare')});function addToCompare(id){const a=$('cmpA'),b=$('cmpB');if(a.value===id||b.value===id){/* already selected */}else if(!a.value){a.value=id}else if(!b.value){b.value=id}else{b.value=id}document.querySelectorAll('[data-pr]').forEach(x=>x.classList.toggle('on',x.dataset.pr==='compare'));$('priorityDetail').classList.add('hide');$('priorityQueue').classList.add('hide');$('comparePane').classList.remove('hide');compare()}
+$('cmpA').onchange=$('cmpB').onchange=compare;['A','B'].forEach(slot=>{$('removeCmp'+slot).onclick=()=>{$('cmp'+slot).value='';compare()}});function compare(){const selected=['A','B'].map(slot=>{const activity=activities.find(x=>x.id===$('cmp'+slot).value);$('removeCmp'+slot).disabled=!activity;return activity});const card=x=>x?`<div class="panel"><h2>${esc(x.id)}</h2><h3>${esc(x.title)}</h3>${[['Purpose',[x.purpose1,x.purpose2].filter(Boolean).join(' → ')],['PCTM',x.pctm],['Revenue',x.revenue],['Saving',x.saving],['CAPEX',x.capex],['OPEX',x.opex],['Cost of Hours',x.coh],['Complexity',x.complexity]].map(([k,v])=>`<div class="metric"><b>${k}</b><span>${esc(show(v))}</span></div>`).join('')}</div>`:'<div></div>';$('comparison').innerHTML=selected.map(card).join('')}
+function applyTheme(theme){const dark=theme==='dark';document.body.dataset.theme=theme;localStorage.setItem('pmtTheme',theme);$('themeIcon').src=`UI_DEV/ICONS_LOGOS/${dark?'sun_outline.svg':'moon_outline.svg'}`;$('themeIcon').alt=dark?'Sun':'Moon';$('themeToggle').setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');$('themeToggle').title=dark?'Switch to light mode':'Switch to dark mode';$('themeToggle').setAttribute('aria-pressed',dark?'true':'false');if(financialChart)drawFinancial()}
+$('themeToggle').onclick=()=>applyTheme(document.body.dataset.theme==='dark'?'light':'dark');
+applyTheme(localStorage.getItem('pmtTheme')||'light');
+$('prioritySearch').oninput=priority;$('priorityStatusFilter').onchange=priority;$('priorityClear').onclick=()=>{$('prioritySearch').value='';$('priorityStatusFilter').value='all';priority()};
+document.querySelector('.top .role').insertAdjacentHTML('beforebegin',`
+  <div class="field-filters">
+    <button class="filter-trigger" type="button" aria-expanded="false" aria-controls="fieldFilterPanel" title="Filters"><img src="UI_DEV/ICONS_LOGOS/filter_outline.svg" alt="">Filter<span id="filterCount" class="filter-count" aria-hidden="true" hidden></span></button>
+    <div id="fieldFilterPanel" class="filter-panel">
+      <div id="formFilters" class="filter-group">
+      <div class="filter-control"><label for="fieldRequirementFilter">Requirement</label><select id="fieldRequirementFilter"><option value="all">All fields</option><option value="mandatory">Mandatory</option><option value="optional">Optional</option></select></div>
+      <div class="filter-control"><label for="fieldTopicFilter">Topic</label><select id="fieldTopicFilter"><option value="all">All topics</option><option>Description</option><option>Resources</option><option>Time</option><option>Financials</option><option>Status</option></select></div>
+      <button id="resetFieldFilters" class="filter-reset" type="button">Reset filters</button>
+      </div>
+      ${['portfolio','priority'].map(prefix=>`<div id="${prefix==='portfolio'?'portfolioFilters':'priorityFieldFilters'}" class="portfolio-filter-group hide">
+        <div class="portfolio-filter-head"><h2>Filters</h2><div class="portfolio-filter-actions"><button id="${prefix}-clear" type="button">Clear All</button><button id="${prefix}-done" type="button">Done</button></div></div>
+        ${PORTFOLIO_FILTERS.map(filter=>filter.key==='id'?`<div class="portfolio-id-search"><input id="${prefix}-${filter.key}" type="search" placeholder="${esc(filter.label)}" aria-label="${esc(filter.label)}" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="${prefix}-id-suggestions" aria-expanded="false" autocomplete="off"><select id="${prefix}-id-suggestions" class="portfolio-id-options hide" size="6" aria-label="Matching SAM IDs"></select></div>`:filter.input?`<input id="${prefix}-${filter.key}" type="search" placeholder="${esc(filter.label)}" aria-label="${esc(filter.label)}">`:`<select id="${prefix}-${filter.key}" aria-label="${esc(filter.label)}"><option value="">${esc(filter.label)}</option></select>`).join('')}
+      </div>`).join('')}
+    </div>
+  </div>`);
+function updateFilterBadge(){
+  const prefix=$('portfolio').classList.contains('on')?'portfolio':$('priority').classList.contains('on')?'priority':null;
+  const count=prefix?PORTFOLIO_FILTERS.filter(filter=>txt($(prefix+'-'+filter.key).value)).length:['fieldRequirementFilter','fieldTopicFilter'].filter(id=>$(id).value!=='all').length;
+  $('filterCount').textContent=count;
+  $('filterCount').hidden=count===0;
+  document.querySelector('.filter-trigger').setAttribute('aria-label',count?`Filter, ${count} active ${count===1?'filter':'filters'}`:'Filter');
+}
+function updateIdSuggestions(prefix){
+  const query=txt($(prefix+'-id').value).toLowerCase();
+  const ids=query?[...new Set(activities.filter(activity=>prefix!=='priority'||activity.lifecycle==='IL2').map(activity=>txt(activity.id)).filter(id=>id.toLowerCase().includes(query)))].sort((first,second)=>first.localeCompare(second)):[];
+  $(prefix+'-id-suggestions').innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(id)}</option>`).join('');
+  return ids.length;
+}
+function showIdSuggestions(prefix,show){$(prefix+'-id-suggestions').classList.toggle('hide',!show);$(prefix+'-id').setAttribute('aria-expanded',String(show))}
+function updateActivityFilters(prefix){updateFilterBadge();if(prefix==='portfolio'){selectedActivityType=null;renderTable();dashboard()}else priority()}
+['portfolio','priority'].forEach(prefix=>{
+  PORTFOLIO_FILTERS.forEach(filter=>$(prefix+'-'+filter.key).addEventListener('input',()=>updateActivityFilters(prefix)));
+  const input=$(prefix+'-id'),suggestions=$(prefix+'-id-suggestions');
+  input.addEventListener('input',()=>showIdSuggestions(prefix,updateIdSuggestions(prefix)>0));
+  input.addEventListener('focus',()=>showIdSuggestions(prefix,updateIdSuggestions(prefix)>0));
+  input.addEventListener('keydown',event=>{if(event.key==='ArrowDown'&&!suggestions.classList.contains('hide')){event.preventDefault();suggestions.focus()}else if(event.key==='Escape'&&!suggestions.classList.contains('hide')){event.stopPropagation();showIdSuggestions(prefix,false)}});
+  suggestions.addEventListener('change',()=>{input.value=suggestions.value;input.focus();showIdSuggestions(prefix,false);updateActivityFilters(prefix)});
+  suggestions.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();input.focus();showIdSuggestions(prefix,false)}});
+  input.parentElement.addEventListener('focusout',event=>{if(!event.currentTarget.contains(event.relatedTarget))showIdSuggestions(prefix,false)});
+  $(prefix+'-clear').onclick=()=>{PORTFOLIO_FILTERS.forEach(filter=>$(prefix+'-'+filter.key).value='');updateIdSuggestions(prefix);showIdSuggestions(prefix,false);updateActivityFilters(prefix)};
+  $(prefix+'-done').onclick=()=>setFilterPanelOpen(false);
+});
+const filterContainer=document.querySelector('.field-filters');
+const filterTrigger=document.querySelector('.filter-trigger');
+const topRibbon=document.querySelector('.top');
+function setFilterPanelOpen(open){
+  filterContainer.classList.toggle('open',open);
+  filterTrigger.setAttribute('aria-expanded',String(open));
+  if(!open)['portfolio','priority'].forEach(prefix=>showIdSuggestions(prefix,false));
+}
+filterTrigger.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')setFilterPanelOpen(true)});
+filterTrigger.addEventListener('focus',()=>{if(filterTrigger.matches(':focus-visible'))setFilterPanelOpen(true)});
+filterTrigger.addEventListener('click',()=>setFilterPanelOpen(!filterContainer.classList.contains('open')));
+topRibbon.addEventListener('mouseleave',()=>{if(!filterContainer.contains(document.activeElement))setFilterPanelOpen(false)});
+filterContainer.addEventListener('focusout',()=>setTimeout(()=>{if(!filterContainer.contains(document.activeElement)&&!topRibbon.matches(':hover'))setFilterPanelOpen(false)},0));
+document.addEventListener('pointerdown',event=>{if(!filterContainer.contains(event.target))setFilterPanelOpen(false)});
+filterContainer.addEventListener('keydown',event=>{if(event.key==='Escape'){filterTrigger.focus();setFilterPanelOpen(false)}});
+function filterFields(){
+  const requirement=$('fieldRequirementFilter').value;
+  const topic=$('fieldTopicFilter').value;
+  updateFilterBadge();
+  document.querySelectorAll('#createFields .field, #lifeArea .field').forEach(field=>{
+    const definition=FIELDS.find(item=>item.id===field.dataset.fieldId);
+    if(!definition)return;
+    const matchesRequirement=requirement==='all'||((requirement==='mandatory')===(field.dataset.rule==='M'));
+    const matchesTopic=topic==='all'||definition.group===topic;
+    field.classList.toggle('hide',!matchesRequirement||!matchesTopic);
+  });
+  document.querySelectorAll('#createFields .form-section, #lifeArea .stage-group').forEach(section=>{
+    const hasVisibleFields=[...section.querySelectorAll('.field')].some(field=>!field.classList.contains('hide'));
+    section.classList.toggle('hide',!hasVisibleFields);
+  });
+}
+['fieldRequirementFilter','fieldTopicFilter'].forEach(id=>$(id).onchange=filterFields);
+$('resetFieldFilters').onclick=()=>{$('fieldRequirementFilter').value='all';$('fieldTopicFilter').value='all';filterFields()};
+const fieldObserver=new MutationObserver(filterFields);
+fieldObserver.observe($('createFields'),{childList:true,subtree:true});
+fieldObserver.observe($('lifeArea'),{childList:true,subtree:true});
+$('createForm').addEventListener('invalid',event=>{if(event.target.closest('.hide')){$('fieldRequirementFilter').value='all';$('fieldTopicFilter').value='all';filterFields()}},true);
+$('createForm').addEventListener('reset',()=>queueMicrotask(()=>renderCreate()));
+document.querySelector('.side').insertAdjacentHTML('beforeend','<div class="user-identity"><span class="user-identity-icon" aria-hidden="true"></span><div class="user-identity-text"><div class="user-identity-name">User Usersen</div><div class="user-identity-email">user@grundfos.com</div></div></div>');
+renderCreate();roleUI();load();
+</script></body></html>

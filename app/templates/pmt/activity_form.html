@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% macro input_field(label, name, attribute, type='text', phase='', condition='', lock='') %}
+  {% set value = activity|attr(attribute) if activity else '' %}
+  <div class="col-md-6 pmt-data-field"
+       data-required-from="{{ phase }}"
+       data-required-if="{{ condition }}"
+       data-lock-from="{{ lock }}">
+    <label class="form-label" for="{{ name }}">
+      {{ label }} <span class="field-required" aria-label="required" hidden>*</span>
+    </label>
+    <input class="form-control"
+           id="{{ name }}"
+           name="{{ name }}"
+           type="{{ type }}"
+           {% if type == 'number' %}step="any"{% endif %}
+           value="{{ value if value is not none else '' }}">
+  </div>
+{% endmacro %}
+{% macro select_field(label, name, attribute, options, phase='', condition='', lock='') %}
+  {% set value = activity|attr(attribute) if activity else '' %}
+  <div class="col-md-6 pmt-data-field"
+       data-required-from="{{ phase }}"
+       data-required-if="{{ condition }}"
+       data-lock-from="{{ lock }}">
+    <label class="form-label" for="{{ name }}">
+      {{ label }} <span class="field-required" aria-label="required" hidden>*</span>
+    </label>
+    <select class="form-select" id="{{ name }}" name="{{ name }}">
+      <option value="">Select {{ label|lower }}</option>
+      {% for option in options %}
+        <option value="{{ option }}" {% if value == option %}selected{% endif %}>{{ option }}</option>
+      {% endfor %}
+    </select>
+  </div>
+{% endmacro %}
+{% block title %}
+  {{ 'Create' if mode == 'create' else 'Edit' }} Maintenance Activity
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">Maintenance Activity</p>
+      <h1>{{ 'Create' if mode == 'create' else 'Edit' }} Maintenance Activity</h1>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <form method="post"
+            class="pmt-form"
+            data-mode="{{ mode }}"
+            data-lifecycle="{{ activity.lifecycle if activity else 'IL1.1' }}">
+        {% if mode == 'edit' %}
+          <input type="hidden" name="version" value="{{ activity.version }}">
+        {% endif %}
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <strong>Review the following fields:</strong>
+            <ul>
+              {% for field, message in errors.items() %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+        <div class="pmt-form-field-filters row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label" for="formGroupFilter">Field group</label>
+            <select id="formGroupFilter" class="form-select">
+              <option value="">All groups</option>
+              {% for group in ['Description', 'Resources', 'Time', 'Financials', 'Status'] %}
+                <option>{{ group }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="formRequirementFilter">Requirement</label>
+            <select id="formRequirementFilter" class="form-select">
+              <option value="">All fields</option>
+              <option value="required">Required</option>
+              <option value="optional">Optional</option>
+            </select>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Description</legend>
+          <div class="row g-3">
+            {{ input_field('Title', 'title', 'title', phase='IL1.1', lock='IL5') }}
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.1"
+                 data-lock-from="IL5">
+              <label class="form-label" for="description">
+                Description <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <textarea class="form-control" id="description" name="description" rows="3">{{ activity.description if activity else '' }}</textarea>
+            </div>
+            {{ select_field('Purpose Level 1', 'purpose1', 'purpose_level_1', purpose_hierarchy, phase='IL1.1', lock='IL2') }}
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.1"
+                 data-lock-from="IL2">
+              <label class="form-label" for="purpose2">
+                Purpose Level 2 <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <select class="form-select"
+                      id="purpose2"
+                      name="purpose2"
+                      data-purpose2
+                      data-selected="{{ activity.purpose_level_2 if activity else '' }}">
+                <option value="">Select a Level 1 first</option>
+              </select>
+            </div>
+            {{ select_field('Complexity', 'complexity', 'complexity', complexes, phase='IL1.1', lock='IL4') }}
+            {{ input_field('Scope', 'scope', 'scope', phase='IL1.1', lock='IL5') }}
+            <div class="col-md-6 pmt-data-field" data-lock-from="IL5">
+              <label class="form-label" for="productNumbers">Affected product numbers</label>
+              <input class="form-control"
+                     id="productNumbers"
+                     name="productNumbers"
+                     value="{{ activity.affected_product_numbers|join(', ') if activity else '' }}">
+            </div>
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.2"
+                 data-required-if="complex"
+                 data-lock-from="IL5">
+              <label class="form-label" for="businessCase">
+                Attachment name <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <input class="form-control"
+                     id="businessCase"
+                     name="businessCase"
+                     value="{{ activity.attachments[0].name if activity and activity.attachments else '' }}">
+            </div>
+            {{ input_field('Link to functional tool', 'toolLink', 'functional_tool_link', type='url', lock='IL5') }}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Resources</legend>
+          <div class="row g-3">
+            <div class="col-md-6 pmt-data-field" data-lock-from="IL1.2">
+              <label class="form-label" for="initiator">Activity initiator</label>
+              <input class="form-control"
+                     id="initiator"
+                     name="initiator"
+                     value="{{ activity.activity_initiator if activity else 'Current user' }}"
+                     readonly>
+            </div>
+            {{ select_field('Initiating function', 'function', 'initiating_function', functions, phase='IL1.1', lock='IL1.2') }}
+            {{ input_field('Activity driver', 'driver', 'activity_driver', lock='IL5') }}
+            <div class="col-md-6 pmt-data-field" data-lock-from="IL5">
+              <label class="form-label" for="peopleInformed">People informed</label>
+              <input class="form-control"
+                     id="peopleInformed"
+                     name="peopleInformed"
+                     value="{{ activity.people_informed|join(', ') if activity else '' }}">
+            </div>
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.1"
+                 data-required-if="complex"
+                 data-lock-from="IL5">
+              <label class="form-label">
+                Functions involved <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <details class="pmt-checkbox-dropdown">
+                <summary>Functions involved</summary>
+                <div class="pmt-checkbox-list">
+                  {% for function in involved_functions %}
+                    <label>
+                      <input type="checkbox"
+                             name="functions"
+                             value="{{ function }}"
+                             {% if activity and function in activity.functions_involved %}checked{% endif %}>
+                      {{ function }}
+                    </label>
+                  {% endfor %}
+                </div>
+              </details>
+            </div>
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.2"
+                 data-lock-from="IL1.3">
+              <label class="form-label" for="divisions">
+                Divisions involved <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <input class="form-control"
+                     id="divisions"
+                     name="divisions"
+                     value="{{ activity.divisions_involved|join(', ') if activity else '' }}">
+            </div>
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.2"
+                 data-lock-from="IL1.3">
+              <label class="form-label" for="pmts">
+                PMTs involved <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <input class="form-control"
+                     id="pmts"
+                     name="pmts"
+                     value="{{ activity.pmts_involved|join(', ') if activity else '' }}">
+            </div>
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.2"
+                 data-lock-from="IL1.3">
+              <label class="form-label" for="productLines">
+                Product lines involved <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <input class="form-control"
+                     id="productLines"
+                     name="productLines"
+                     value="{{ activity.product_lines_involved|join(', ') if activity else '' }}">
+            </div>
+            <div class="col-md-6 pmt-data-field">
+              <label class="form-label" for="plants">Plants involved</label>
+              <input class="form-control"
+                     id="plants"
+                     name="plants"
+                     value="{{ activity.plants_involved|join(', ') if activity else '' }}">
+            </div>
+            {{ input_field('CAPEX owner', 'capexOwner', 'capex_owner', phase='IL2', condition='capex', lock='IL5') }}
+            <div class="col-md-6 pmt-data-field" data-lock-from="IL5">
+              <label class="form-label" for="peopleRoles">Functional roles</label>
+              <input class="form-control"
+                     id="peopleRoles"
+                     name="peopleRoles"
+                     value="{{ activity.people_and_roles|join(', ') if activity else '' }}">
+            </div>
+            {{ input_field('Resources', 'resources', 'resources') }}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Time</legend>
+          <div class="row g-3">
+            {{ input_field('Requested start date', 'requestedStart', 'requested_start_date', type='date', lock='IL2') }}
+            {{ input_field('Requested completion date', 'requestedDate', 'requested_completion_date', type='date', phase='IL1.1', lock='IL2') }}
+            {{ input_field('Planned start date', 'plannedStart', 'planned_start_date', type='date', phase='IL2', condition='complex', lock='IL5') }}
+            {{ input_field('Planned completion date', 'plannedCompletion', 'planned_completion_date', type='date', phase='IL2', condition='complex', lock='IL5') }}
+            {{ input_field('Financial impact date', 'financialImpactDate', 'financial_impact_date', type='date') }}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Financials</legend>
+          <div class="row g-3">
+            {{ input_field('Revenue impacted', 'revenue', 'revenue_impacted', type='number', phase='IL1.2', condition='complex', lock='IL5') }}
+            {{ input_field('PCTM impacted', 'pctm', 'pctm_impacted', type='number', phase='IL1.2', condition='complex', lock='IL5') }}
+            {{ input_field('Estimated saving (runrate)', 'saving', 'estimated_saving_runrate', type='number', phase='IL1.1', condition='cost-out') }}
+            {{ input_field('CAPEX', 'capex', 'capex', type='number') }}
+            {{ input_field('OPEX', 'opex', 'opex', type='number') }}
+            {{ input_field('Cost of Hours', 'coh', 'cost_of_hours', type='number', phase='IL1.3', condition='complex', lock='IL5') }}
+            <div class="col-md-6 pmt-data-field"
+                 data-required-from="IL1.1"
+                 data-required-if="purchasing">
+              <label class="form-label" for="mpiRelevance">
+                MPI relevance <span class="field-required" aria-label="required" hidden>*</span>
+              </label>
+              <select class="form-select" id="mpiRelevance" name="mpiRelevance">
+                <option value="">Select an answer</option>
+                <option value="yes"
+                        {% if activity and activity.mpi_relevance is sameas true %}selected{% endif %}>Yes</option>
+                <option value="no"
+                        {% if activity and activity.mpi_relevance is sameas false %}selected{% endif %}>No</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Status</legend>
+          <div class="row g-3">
+            {% if activity %}
+              <div class="col-md-6">
+                <label class="form-label">PMT priority</label>
+                <p>{{ activity.prioritization_status }}</p>
+              </div>
+            {% endif %}
+            {{ input_field('Next PMT review', 'nextPmtReview', 'next_pmt_review', type='date', lock='IL5') }}
+            {{ select_field('Activity status', 'activityStatus', 'activity_status', ['Not started', 'On track', 'Challenged', 'Decision required'], phase='IL2', lock='IL5') }}
+            {{ input_field('Activity status comments', 'statusComments', 'status_comments', lock='IL5') }}
+            {{ select_field('Finance approval', 'financeApproval', 'finance_approval', ['Pending', 'Approved', 'Rejected']) }}
+          </div>
+        </fieldset>
+        <div class="pmt-form-actions">
+          <button class="btn btn-primary" type="submit">
+            {{ 'Create Maintenance Activity' if mode == 'create' else 'Save changes' }}
+          </button>
+          <a class="btn btn-outline-secondary"
+             href="{{ url_for('pmt.portfolio') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+  <script id="purpose-data" type="application/json">{{ purpose_hierarchy|tojson }}</script>
+{% endblock content %}

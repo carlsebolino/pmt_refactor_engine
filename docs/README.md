@@ -16,6 +16,7 @@ one job, so you do not need to read everything before getting started.
 | Running or fixing quality checks | [Development and quality](development.md)                           | Use the formatters, linters, tests, audits, and VS Code tasks.                    |
 | Configuring releases             | [Azure DevOps setup](azure-devops.md)                               | Protect branches, validate pull requests, deploy staging, and swap to production. |
 | An AI coding agent               | [`AGENTS.md`](../AGENTS.md)                                         | Follow the repository routing, safety, verification, and documentation contract.  |
+| Rebuilding or operating PMT      | [Product Maintenance Tool](pmt.md)                                  | Understand PMT roles, routes, temporary data, repository boundaries, and limits.  |
 
 ## How the guides fit together
 

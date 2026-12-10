@@ -1,0 +1,241 @@
+# PMT Activity Management — AI Agent Context
+# Format: compact project memory / implementation contract
+# Updated: 2026-11-30
+
+[PROJECT]
+name=Product Maintenance Tool / PMT Activity Management
+owner_context=Grundfos Product Maintenance Teams (PMTs)
+current_artifact=pmt_activity_management_white_logo_dark_mode.html
+successor_should_preserve=all existing functionality unless explicit change request says otherwise
+runtime=vanilla HTML/CSS/JS + Python 3.12 standard-library HTTP/JSON API + SQLite; browser never accesses DB
+serve_requirement=run `py -3.12 scripts/start_demo.py` for a fresh demo or `py -3.12 scripts/resume_demo.py` to preserve a session; app/API at http://localhost:5000; file:/// is not supported
+legacy_database=SAM_Export_04272026022750_deduplicated.xlsx
+legacy_database_location=same folder as HTML
+legacy_records=immutable baseline seed; mutable only in the disposable Demo session under normal role/lifecycle rules
+new_records=API and data/session/pmt-demo-session.db; pmtLocal is temporary explicit migration source only
+external_library=Chart.js CDN for existing dashboard charts; no browser-side Excel parser
+
+[FOLDER_LAYOUT]
+root=PLM - Core team
+html=root/pmt_activity_management_white_logo_dark_mode.html (rename to desired production filename)
+legacy_xlsx=root/SAM_Export_04272026022750_deduplicated.xlsx
+baseline_database=root/data/baseline/pmt-demo-baseline.db (read-only; generated from explicit workbook import)
+session_database=root/data/session/pmt-demo-session.db (disposable; fresh start copies baseline; resume retains)
+backend=root/backend (Python stdlib API, services, repository Protocol, SQLite migrations, tests)
+frontend_services=root/src (API client, activity/reference/attachment services, browser state, explicit migration adapter)
+documentation=root/docs
+colors=root/UI_DEV/Grundfos_Colours.txt
+logo=root/UI_DEV/ICONS_LOGOS/Grundfos_Logo-B_Blue_SCREEN.svg
+fonts_regular=root/UI_DEV/FONTS/Grundfos-Font-Digital-touchpoints/GrundfosTheSans-Webfonts/GrundfosTheSans-Regular.woff2
+fonts_bold=root/UI_DEV/FONTS/Grundfos-Font-Digital-touchpoints/GrundfosTheSans-Webfonts/GrundfosTheSans-Bold.woff2
+icons_root=root/UI_DEV/ICONS_LOGOS
+
+[DOMAIN]
+MA=Maintenance Activity; subtype/category of Task; one MA corresponds to exactly one Task Item
+purpose=PMTs create, enrich, prioritize, execute/monitor MAs
+artifact=Grundfos product produced/procured; MAs may reference any number of individual Product Numbers
+resource=generic concept; may cover people, time, money, equipment, materials; do not constrain it unnecessarily
+party=one or more people; multiple performing Parties may execute an MA
+PMT=one responsible PMT per MA; classification does not deterministically assign PMT
+business_case=attached file; file reference/metadata in prototype, actual document storage TBD
+artifact_role=enterprise context only
+enterprise_objects=Artifact, Artifact Item, Resource, Resource Item, Party, Classification, Artifact Role; reference existing Grundfos data, do not duplicate ownership
+where_used=existing Snowflake function/run based on selected Product Numbers; derives division/product context
+snapshot_rule=MA preserves names/details as they appeared at creation, even if enterprise master data changes later
+PowerBI_requirement=all information involved in creating/managing an MA must eventually be available for dashboards
+
+[LIFECYCLE]
+stages=IL1,IL2,IL3,IL4,IL5
+phase_names=IL1 Ideation/Preparation; IL2 Prioritization; IL3 Detailing; IL4 Implementation; IL5 Completed
+User_cannot_mature=true
+PMT_Member_can_mature=true except IL2->IL3 requires Admin prioritization
+Admin=no restrictions; prioritizes IL2 MAs
+IL2_priority_behavior=PMT Priority is NOT editable by PMT Member; display current status only
+IL2_default_priority=Backlog when no prioritization decision
+IL2_admin_behavior=priority status is a link to the same detailed Prioritization screen for current MA
+promotion_guard=IL2 mandatory fields must be complete and Admin prioritization must be recorded before promotion to IL3
+approve_effect=validate IL2 mandatory fields; priority=Prioritized; prioritized=true; lifecycle remains IL2 until separately promoted
+reject_effect=priority=Rejected; prioritized=false; rejected MA remains visible/filterable
+
+[ROLES]
+User:
+- landing page options: Create MA; View existing MAs
+- can create MA
+- cannot edit/mature MAs
+- after create, navigate to portfolio/table
+- portfolio has Table and Dashboards tabs
+PMT Member:
+- all User capabilities
+- can edit and mature MAs in Demo, including legacy-origin seed records
+- access from created MA, portfolio detail, or Mature Activity exact-ID search
+- cannot move IL2->IL3 without Admin prioritization
+Admin:
+- all PMT Member capabilities
+- Admin-only Prioritization tab
+- can prioritize an IL2 MA with complete mandatory fields; promotion to IL3 is a separate action
+- can compare two MAs
+- Mature Activity IL2 priority link opens exact MA in Prioritization detail
+
+[CLASSIFICATION]
+meaning=quickly describe purpose and group MAs only; does not determine PMT/division/plant
+cardinality=exactly one Level 1 + exactly one Level 2 per MA
+Level_2_not_exhaustive=true; centralize configuration
+Quality=Red alert|Customer Q|Manufacturing Q|CPI
+Compliance=Regulatory compliance
+Supply continuity=Last time buy|Tool refurb/renewal|Resourcing|Manufacturing support
+Growth=Variant creation|Customer support|Leadtime/Delivery improvement
+Cost-out=Technical|Commercial|3PO|Working capital
+Footprint=Group footprint|Division footprint|In/outsourcing
+
+[ATTRIBUTE_MASTER]
+source=uploaded workbook PMT - Activity Data points, -Phases .xlsx; implementation encoded in FIELDS JS array
+rule=use source workbook definitions, mandatory flags, lifecycle phase, input type, owner; do not revert to PPT fields
+creation=IL1 fields grouped into Description, Impact, Cost, Resources, Time
+numeric_inputs=must be empty by default; no unexplained auto-inserted values such as 2
+numeric_placeholders=Estimated saving: Example 250000 DKK/year; PCTM: Example 15%; Revenue: Example 5000000 DKK; CAPEX: Example 750000 DKK; CoH: Example 1200 hours; OPEX: Example 150000 DKK
+field_help=each creation attribute has i/help definition
+important_fields=attachment,complexity,description,function,toolLink,purpose1,purpose2,scope,title,saving,pctm,revenue,capex,coh,opex,capexOwner,initiator,functions,requestedDate,divisions,pmts,productLines,plannedCompletion,driver,peopleRoles,statusComments,priority,plannedStart,financialImpactDate,activityStatus,financeApproval
+priority_field=type priorityStatus; read-only status, not input
+
+[PORTFOLIO]
+views=Table|Dashboards
+filters=shared activity filters include lifecycle phase, product numbers (scope / part numbers), function, classification, ID, ownership and priority
+row_click=open MA detail
+User_detail=read-only
+PMT/Admin_detail=Edit/Mature link
+legacy_render_limit=first 1000 filtered rows (full dataset remains in memory)
+dashboards=configurable dimension: lifecycle,status,function,purpose
+
+[PRIORITIZATION]
+queue_items=IL2 MAs only; clickable; Open MA opens detailed prioritization screen
+priority_detail_sections=Description|Impact|Cost|Resources|Time|Status
+priority_detail_actions=Prioritize|Keep in Backlog|Reject|Back to queue
+queue_filters_required=search ID/title; status All|None|Backlog|Rejected|Prioritized; Clear
+activity_filters=same options as Activity Portfolio, with independent selections; queue remains restricted to IL2
+comparison=two MA selectors; compare Purpose,PCTM,Revenue,Saving,CAPEX,OPEX,CoH,Complexity
+compare_shortcut=button next to Open MA in each queue card; puts MA into first free compare slot; opens Compare tab; if both occupied replace second
+compare_removal=remove either selected MA independently; retain the other selection
+rejected_delete=Rejected MAs show Delete MA button in detail; confirmation required; in Demo, deletion affects the session only, including legacy-origin records
+
+[UI_BRAND]
+visual_reference_initial=PMT - UI Design.pptx, but natural modern webapp may deviate
+font=GrundfosTheSans Regular/Bold via local WOFF2
+color_master=UI_DEV/Grundfos_Colours.txt; use as single source of truth
+approved_colors:
+- Dark Blue #11497B
+- Primary Blue #126AF3
+- Light Blue #47A6FF
+- White #FFFFFF
+- Black #000000 (explicitly DO NOT use as dark-mode page background)
+- Ice Grey #E9F1F7
+- Pale Green #E7F1E7
+- Warm Beige #F7EDDB
+- Soft Peach #F4E1D4
+- Navy #092844
+- Mist Blue #BFD3E3
+- Mist Green #C8DBC8
+- Sand Gold #F5DAA9
+- Peach Tan #EDB99F
+- Signal Red #E33353
+- Signal Orange #F6AA33
+- Signal Green #4AA22C
+main_blue=Dark Blue #11497B
+landing_hero=solid Dark Blue; NO gradient
+section_headers=Create MA, Mature Activity, Prioritization use compact filled header resembling landing hero; dark/navy fill; white title; Ice Grey description; Signal Orange bottom accent
+modern_styling=rounded cards/panels/inputs/tabs, restrained shadows, accessible focus states
+
+[THEMES]
+light_mode=White surfaces, Ice Grey page, Navy text, Dark Blue actions/header
+ dark_mode=Dark Blue page background (never black), Navy cards/surfaces, white/Ice Grey text, Mist Blue borders
+mode_toggle=icon-only; no Light mode/Dark mode visible text
+toggle_icons=moon_outline.svg in light mode (switch to dark); sun_outline.svg in dark mode (switch to light)
+toggle_preference=sessionStorage key pmtTheme; activity localStorage remains only for explicit migration
+dark_contrast_rule=components blue in light mode must not remain same blue in dark mode; dark-mode selected/buttons/table heads use light/neutral palette where possible
+logo=blue in light mode; white in dark mode via CSS filter brightness(0) invert(1)
+
+[ICONS]
+paths=UI_DEV/ICONS_LOGOS/<filename>
+maturity_mapping=IL1 status-020_outline.svg; IL2 status-040_outline.svg; IL3 status-060_outline.svg; IL4 status-080_outline.svg; IL5 status-100_outline.svg
+denied_rejected=warning-circle_outline.svg
+completed_approved=check-circle_outline.svg
+challenged_decision_required_missing=error_outline.svg
+filter_action=filter_outline.svg
+dark_mode_svg_rule=monochrome black SVGs on dark surfaces must be recolored white using filter:brightness(0) invert(1)
+light_tile_rule=when lifecycle tile is light in dark mode, retain dark icon for contrast
+audit_scope=sidebar, topbar, headers, panels, cards, toolbars, modals, portfolio, prioritization, theme icon
+
+[DATA_LOADING]
+reason_file_protocol_fails=file:/// pages cannot fetch neighboring XLSX due browser security
+recommended_start=from root run `py -3.12 scripts/start_demo.py`; open http://localhost:5000/; use `py -3.12 scripts/resume_demo.py` to retain session changes
+normal_source=versioned /api/v1 JSON API backed by SQLite; localStorage is not an implicit fallback
+excel_import=explicit baseline build only; backend reads first worksheet and matches trimmed normalized headers; workbook is not needed at runtime
+localstorage_migration=explicit preview, JSON backup, endpoint migration; never clears source automatically; clearing separately confirmed
+never=write back to XLSX; silently merge conflicting local IDs; serve SQLite/workbook as static files; claim local changes are in Snowflake
+verified_source=SAM_Export_04272026022750_deduplicated.xlsx; 4490 rows; first import 2003 imported/2487 repeated IDs skipped/0 failed; repeat 0 imported/4490 skipped/0 failed
+legacy_duplicate_profile=1668 repeated IDs have differing raw columns; first occurrence remains operational; all skipped raw rows are retained in LegacyImportRows; confirm canonical-row rule with business owner
+legacy_field_warnings=2002 rows imported with warnings for historical classification/function labels; requested/committed/financial date and finance-approval headers mapped
+
+[ARCHITECTURE_CONTEXT]
+platform=Snowflake warehousing/compute; Azure-hosted frontend/backend; Power BI reporting
+logical_layers=RAW -> EDD -> CUR -> Exposure -> Consumers, following supplied architecture example
+object_vocabulary_preference=TBL,VW,UDF,UDTF,CTE and output ports; do not invent unsupported data objects
+EDD_cache=requested; cache/snapshot enterprise context for MA; artifact/product/where-used values at creation
+business_case=attachment metadata + file reference; not structured financial extraction
+application_write=current: browser -> local /api/v1 -> application services -> SQLite repository; future: browser -> authenticated Azure API -> approved operational repository
+
+[NON_NEGOTIABLES]
+- Preserve requested role restrictions.
+- Do not let PMT Member edit PMT Priority.
+- Do not directly promote Backlog IL2 to IL3.
+- Do not use black as dark-mode background.
+- Keep logo/icon/font paths relative to root folder structure above.
+- Do not change functionality during visual-only requests.
+- Do not create domain objects absent from Data Diagram unless technically necessary and confirmed.
+- Use business-language clarification questions; user is not a data engineer.
+- Baseline is immutable; in Demo, imported records are editable under normal roles/lifecycle rules and session deletes never affect baseline.
+- Keep source human-readable when requested.
+
+[CURRENT_FILE_LINEAGE]
+pmt_prototype.html -> pmt_legacy_database.html -> pmt_role_based_app.html -> pmt_role_based_app_grundfos.html -> pmt_role_based_app_readable.html -> pmt_activity_management_updated.html -> pmt_activity_management_with_icons.html -> pmt_activity_management_grundfos_colours.html -> pmt_activity_management_light_dark.html -> pmt_activity_management_modern.html -> pmt_activity_management_modern_high_contrast.html -> pmt_activity_management_modern_dark_blue.html -> pmt_activity_management_section_headers.html -> pmt_activity_management_white_lifecycle_icons.html -> pmt_activity_management_priority_status.html -> pmt_activity_management_portfolio_icons_fixed.html -> pmt_activity_management_prioritization_detail.html -> pmt_activity_management_priority_filters_delete.html -> pmt_activity_management_compare_button.html -> pmt_activity_management_white_logo_dark_mode.html
+note=some intermediate generated files may not exist locally; latest known requested behavior is union of this context, not merely last filename
+
+[NEXT_AGENT_PROTOCOL]
+1.Read this file completely.
+2.Inspect current HTML before editing.
+3.Treat this file as product/UX/business-rule context; treat newest explicit user request as override.
+4.Make smallest coherent change; preserve all other behavior.
+5.Preserve browser/API/repository boundaries and update this context after implementation/testing.
+6.Validate Python with `py -3.12 -m unittest discover -s backend/tests -v`; validate browser behavior against the local API.
+7.Keep relative asset paths; never expose SQLite/workbook through static serving.
+8.If ambiguity blocks business behavior, ask one concise business-language question; do not ask user to choose TBL/VW/UDF/UDTF/etc.
+
+
+[human testing]
+
+[LOCAL_BACKEND_IMPLEMENTATION]
+status=implemented locally; no Azure connection or resource created
+architecture=Browser -> HTTP/JSON /api/v1 -> Python application services/domain -> ActivityRepository Protocol -> SQLite
+runtime_choice=Python 3.12 standard library (http.server, sqlite3, zipfile/XML, unittest); chosen because runtime exists here and no Node/.NET SDK or packages are required
+db_path=data/baseline/pmt-demo-baseline.db (immutable) and data/session/pmt-demo-session.db (active Demo database); numbered SQL migrations in backend/migrations tracked by SchemaMigrations; foreign keys enabled
+primary_command=`py -3.12 scripts/start_demo.py` (fresh/reset); resume=`py -3.12 scripts/resume_demo.py`; build=`py -3.12 scripts/build_demo_baseline.py --source <workbook>`; tests=`py -3.12 -m unittest discover -s backend/tests -v`; stop the server before reset or baseline rebuild
+dependencies=no pip packages; Python 3.12 runtime only; no requirements.txt required
+configuration=Demo scripts set APP_MODE=demo, APP_ENVIRONMENT=Development, session database path and development authentication; API_HOST=127.0.0.1; API_PORT=5000; API_BASE_URL=/api/v1; safe sample in .env.example (not auto-loaded)
+api_endpoints=CRUD maintenance-activities; lifecycle-transitions; priority-decisions; history; reference-data; attachments metadata; import audit status; migrations/local-storage and status; health; ready
+api_contract=Problem Details; ETag/If-Match; filtering, sorting, pagination; docs/openapi.json and docs/api-contract.md
+schema=MaintenanceActivities plus normalized ProductNumbers, Functions, Divisions, PMTs, ProductLines, PeopleRoles, Resources, Attachments, ReferenceSnapshots, LifecycleHistory, PriorityHistory, LegacyImports/Rows, LocalStorageMigrations, SchemaMigrations
+ownership=backend owns operational records, rules, versions, history and import audit; local records Source=Local; Excel records Source=LegacyExcel and IsLegacy=true; pmtLocal only accessed by explicit migration adapter; theme/Where Used UI state uses sessionStorage
+legacy_import=explicit baseline build only; never runs during Demo startup; first worksheet and normalized headers; first occurrence is operational snapshot; later rows are retained in LegacyImportRows; workbook remains unchanged; matching verified baseline is reused unless --force
+localstorage_migration=explicit preview and API import; exact repeats skip; conflicting IDs fail; JSON backup available; no automatic deletion; separate confirmed clear action
+concurrency=integer Version starts at 1; updates/deletes/lifecycle/priority/attachment metadata use expected version; atomic conditional writes; stale version returns 409; UI offers reload/cancel
+authentication=development X-Development-Role User|PMT Member|Admin; backend authorization; accepted only in Development; outside Development returns 503 until production authentication exists; actor is currently role label, not a verified identity
+frontend=existing HTML/CSS and UI_DEV assets retained; Demo banner/session metadata; API/reference services and migration/state adapters under src; no React; no browser SQL/SQLite/XLSX parsing
+project_layout=active app HTML, src, backend with repository Protocol and SQLite migrations/tests, data/baseline and data/session, scripts for baseline build/fresh start/resume, docs, UI_DEV; historical workbooks, development DB, font specimens, old seeder and superseded decisions in archive
+replaced=none; original UI_DEV assets and relative paths preserved
+known_limitations=PMT reference endpoint is empty pending an approved source; attachments are metadata-only; dev role header is not authentication; 1668 legacy IDs have repeated rows with differing source columns; first row currently wins operationally while all skipped rows remain in raw audit, so business owner should confirm the canonical row rule; no frontend automation package installed
+verification_basis=source workbook hash BD0170CC0135D58322783FE6740757C478E1FCFC2D6872E38EE1C85A3A29DCCE; baseline hash 9a523f1b06088af904e4618bf2d017376edcbefd162528dd6cf438e46db3fca3; 4490 source rows, 2003 canonical activities, 2487 repeated IDs, zero failures; baseline integrity and foreign keys verified
+unresolved_azure=hosting, Azure SQL tier/region, Entra ID app/role mapping, managed identity, private networking/DNS, Key Vault, backup/restore/retention, monitoring, deployment, provider-specific migrations and recovery objectives; see docs/azure-readiness.md
+future_extensions=reporting uses governed API/data product; reference snapshots may later source approved enterprise data including Snowflake; no Snowflake, Power BI, sync, ADF, or file-storage implementation added
+
+[CHANGELOG]
+2026-11-30=Added Python 3.12 stdlib API and SQLite migrations/repository; enforced domain rules, role authorization, cumulative phase requirements, normalized related records, history and optimistic concurrency; added immutable baseline and disposable Demo session with fresh start/resume commands, session banner and controlled legacy-seed mutability; explicit workbook baseline build and pmtLocal migration; updated docs. The 13-test backend suite and smoke test pass. Browser checks covered seed enrichment and IL1-to-IL3 progression, separate prioritization, new-MA creation/enrichment, second tab, zero values and Compare removal; resume retained changes and fresh start reset them. Baseline and workbook hashes remain unchanged. A forced baseline replacement was denied by Windows/OneDrive; the existing verified baseline remains read-only and normal matching builds reuse it.
+2026-11-30=Simplified demo structure; archived historical workbooks, prior development database, font specimens and obsolete documentation; removed runtime Excel upload, unused frontend attachment wrapper and superseded scripts; consolidated fresh/resume startup; protected baseline against matching session path; SQLite now requires an explicit database path. Baseline import and localStorage migration remain supported.

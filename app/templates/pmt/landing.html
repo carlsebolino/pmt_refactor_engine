@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}
+  Product Maintenance Tool
+{% endblock title %}
+{% block content %}
+  <section class="page-intro pmt-page-intro">
+    <div class="container">
+      <div class="page-intro__heading">
+        <div>
+          <p class="page-context">Product Maintenance Tool</p>
+          <h1>Manage maintenance activities</h1>
+          <p class="page-intro__copy">
+            Create, mature, prioritize, and compare product maintenance activities.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-6">
+          <article class="pmt-action-panel">
+            <h2>Create Maintenance Activity</h2>
+            <p>Start a new Maintenance Activity at IL1.</p>
+            <a class="btn btn-primary" href="{{ url_for('pmt.create_activity') }}">Create Maintenance Activity</a></article>
+        </div>
+        <div class="col-md-6">
+          <article class="pmt-action-panel">
+            <h2>Activity Portfolio</h2>
+            <p>Search, filter, view dashboards, and open activity details.</p>
+            <a class="btn btn-outline-primary" href="{{ url_for('pmt.portfolio') }}">Open portfolio</a></article>
+        </div>
+      </div>
+      {% if pmt_role != 'User' %}
+        <div class="row g-4 mt-1">
+          <div class="col-md-6">
+            <article class="pmt-action-panel">
+              <h2>Mature Activity</h2>
+              <p>Enrich and advance activities sequentially through their lifecycle.</p>
+              <a class="btn btn-outline-primary" href="{{ url_for('pmt.mature') }}">Open Mature Activity</a></article>
+          </div>
+          {% if pmt_role == 'Admin' %}
+            <div class="col-md-6">
+              <article class="pmt-action-panel">
+                <h2>Prioritization</h2>
+                <p>Review IL2 activities, prioritize, keep in backlog, or reject.</p>
+                <a class="btn btn-outline-primary"
+                   href="{{ url_for('pmt.prioritization') }}">Open prioritization</a></article>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock content %}

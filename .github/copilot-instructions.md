@@ -76,3 +76,8 @@ repository-wide instructions here without supporting agent instruction files.
   task.
 - When a maintained file or folder is added, moved, renamed, or removed, update
   `docs/project-files.md` in the same change.
+
+## PMT implementation context
+
+Before changing PMT functionality, read `PMT_IMPLEMENTATION_CONTEXT.md` and update it when behavior,
+architecture, fields, contracts, routes, or tests change.

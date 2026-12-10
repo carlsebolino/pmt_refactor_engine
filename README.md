@@ -32,6 +32,8 @@ uses environment-based configuration, and builds a Bootstrap frontend with Vite.
 - Repository-wide GitHub Copilot instructions
 - Optional Microsoft Entra ID authentication, route permissions, and Snowflake OAuth client,
   disabled by default
+- Product Maintenance Tool blueprints for MA creation, portfolio dashboards, detail/edit, lifecycle,
+  prioritization, rejected-MA deletion, and comparison using deterministic in-memory Development data
 
 ## First setup on Windows
 

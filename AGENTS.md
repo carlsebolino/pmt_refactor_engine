@@ -91,3 +91,8 @@ environment is not activated.
 Every implementation, configuration, workflow, deployment, file-structure, or visual change must
 update the relevant README or file under `docs/` in the same change. When files are added, moved, or
 removed, update `docs/project-files.md`. Never postpone documentation to a later task.
+
+## PMT implementation context
+
+Before changing PMT functionality, read `PMT_IMPLEMENTATION_CONTEXT.md` and keep it accurate when behavior,
+architecture, fields, contracts, routes, or tests change.

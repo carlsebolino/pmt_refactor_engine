@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Flask service reference implementation.">
+    <meta name="description" content="Product Maintenance Tool.">
     <title>
       {% block title %}
-        Flask Blueprint Starter
+        Product Maintenance Tool
       {% endblock title %}
     </title>
     {% for stylesheet in vite_styles("src/main.js") %}
@@ -15,42 +15,167 @@
   </head>
   <body>
     <a class="visually-hidden-focusable skip-link" href="#main-content">Skip to content</a>
-    <header class="app-header">
-      <div class="container app-header__inner">
-        <a class="app-identity" href="{{ url_for('main.index') }}">
-          <span class="app-identity__name">Flask service starter</span>
-          <span class="app-identity__context">Engineering reference</span>
+    <div class="app-shell">
+      <aside class="app-sidebar">
+        <a class="app-sidebar__brand" href="{{ url_for('pmt.landing') }}">
+          <img class="app-logo app-logo--light"
+               src="{{ url_for('static', filename='assets/logos/logo-blue.svg') }}"
+               alt="Grundfos">
+          <img class="app-logo app-logo--dark"
+               src="{{ url_for('static', filename='assets/logos/logo-white.svg') }}"
+               alt="Grundfos">
         </a>
-        <nav class="app-navigation" aria-label="Main navigation">
-          <a class="app-navigation__link active"
-             href="{{ url_for('main.index') }}">Overview</a>
-          {% if config.ENTRA_AUTH_ENABLED and current_user.is_authenticated %}
-            <form method="post"
-                  action="{{ url_for('entra_auth.logout') }}"
-                  class="app-navigation__form">
-              <input type="hidden"
-                     name="csrf_token"
-                     value="{{ entra_logout_csrf_token() }}">
-              <button class="app-navigation__link app-navigation__button" type="submit">Sign out</button>
-            </form>
+        <h2 class="app-sidebar__title">Activity Management</h2>
+        <nav class="app-sidebar__navigation" aria-label="Main navigation">
+          <a class="app-sidebar__link
+                    {% if request.endpoint == 'pmt.landing' %}active{% endif %}"
+             href="{{ url_for('pmt.landing') }}">Home</a>
+          <a class="app-sidebar__link
+                    {% if request.endpoint == 'pmt.create_activity' %}active{% endif %}"
+             href="{{ url_for('pmt.create_activity') }}">Create activity</a>
+          <a class="app-sidebar__link
+                    {% if request.endpoint in ['pmt.portfolio','pmt.activity_detail','pmt.edit_activity'] %}
+                      active
+                    {% endif %}"
+             href="{{ url_for('pmt.portfolio') }}">Activity portfolio</a>
+          {% if pmt_role != 'User' %}
+            <a class="app-sidebar__link
+                      {% if request.endpoint in ['pmt.mature','pmt.transition'] %}active{% endif %}"
+               href="{{ url_for('pmt.mature') }}">Mature activity</a>
           {% endif %}
-          <button class="theme-toggle"
-                  type="button"
-                  data-theme-toggle
-                  aria-pressed="false">Dark theme</button>
+          {% if pmt_role == 'Admin' %}
+            <a class="app-sidebar__link
+                      {% if request.endpoint in ['pmt.prioritization','pmt.priority_decision','pmt.compare'] %}
+                        active
+                      {% endif %}"
+               href="{{ url_for('pmt.prioritization') }}">Prioritization</a>
+          {% endif %}
+          <a class="app-sidebar__link" href="{{ url_for('pmt.where_used') }}">Where Used Analysis</a>
+          <a class="app-sidebar__link"
+             href="{{ url_for('pmt.analysis_progress') }}">Analysis in Progress</a>
         </nav>
+        {% if config.APP_ENV == 'development' %}
+          <div class="app-sidebar__development">
+            <span>Development role</span>
+            <strong>{{ pmt_role }}</strong>
+          </div>
+        {% endif %}
+        <div class="app-sidebar__identity">
+          <span class="app-sidebar__identity-icon" aria-hidden="true"></span>
+          <div>
+            <span class="app-sidebar__identity-name">User Usersen</span>
+            <span class="app-sidebar__identity-email">user@grundfos.com</span>
+          </div>
+        </div>
+      </aside>
+      <div class="app-workspace">
+        <header class="app-topbar">
+          <strong class="app-topbar__title">Activity Management</strong>
+          {% if request.endpoint in ['pmt.portfolio', 'pmt.prioritization'] %}
+            <details class="pmt-top-filter" data-shared-filters>
+              <summary class="pmt-top-filter__trigger" title="Filters">
+                <img src="{{ url_for('static', filename='assets/icons/filter_outline.svg') }}"
+                     alt="">
+                <span>Filters</span>
+                {% set active_filter_count = filters.values()|select|list|length %}
+                {% if active_filter_count %}
+                  <span class="pmt-top-filter__count"
+                        aria-label="{{ active_filter_count }} active filters">{{ active_filter_count }}</span>
+                {% endif %}
+              </summary>
+              <form class="pmt-top-filter__panel"
+                    method="get"
+                    action="{{ url_for(request.endpoint) }}">
+                {% if request.endpoint == 'pmt.portfolio' %}
+                  <input type="hidden" name="view" value="{{ view }}">
+                {% endif %}
+                <div class="pmt-top-filter__heading">
+                  <h2>Filters</h2>
+                  <div class="pmt-top-filter__actions">
+                    <button class="btn btn-sm btn-outline-secondary"
+                            type="submit"
+                            name="clear_filters"
+                            value="1">Clear all</button>
+                    <button class="btn btn-sm btn-primary"
+                            type="submit"
+                            name="apply_filters"
+                            value="1">Apply filters</button>
+                  </div>
+                </div>
+                <div class="pmt-top-filter__grid">
+                  {% for name, label in [('search', 'Search ID, title or description'), ('title', 'Title'), ('id', 'Maintenance Activity ID'), ('product_numbers', 'Product numbers'), ('functions', 'Functions involved'), ('divisions', 'Divisions involved'), ('pmts', 'PMTs involved'), ('purpose1', 'Purpose Level 1'), ('purpose2', 'Purpose Level 2'), ('purchasing_function', 'Purchasing function'), ('category_manager', 'Category manager'), ('driver', 'Activity driver')] %}
+                    <div class="pmt-top-filter__field">
+                      <label for="filter-{{ name }}">{{ label }}</label>
+                      <input class="form-control"
+                             id="filter-{{ name }}"
+                             name="{{ name }}"
+                             value="{{ filters[name] }}">
+                    </div>
+                  {% endfor %}
+                  {% for name, label, options in [('lifecycle', 'Lifecycle phase', ['IL1.1', 'IL1.2', 'IL1.3', 'IL2', 'IL3', 'IL4', 'IL5']), ('priority', 'PMT priority', ['Backlog', 'Prioritized', 'Rejected']), ('activity_status', 'Activity status', ['Not started', 'On track', 'Challenged', 'Decision required']), ('initiating_function', 'Initiating function', filter_function_options)] %}
+                    <div class="pmt-top-filter__field">
+                      <label for="filter-{{ name }}">{{ label }}</label>
+                      <select class="form-select" id="filter-{{ name }}" name="{{ name }}">
+                        <option value="">All</option>
+                        {% for option in options %}
+                          <option value="{{ option }}"
+                                  {% if filters[name] == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  {% endfor %}
+                </div>
+              </form>
+            </details>
+          {% endif %}
+          <div class="app-topbar__controls">
+            {% if config.APP_ENV == 'development' %}
+              <form method="post"
+                    action="{{ url_for('pmt.set_role') }}"
+                    class="pmt-role-switcher">
+                <label for="pmt-role">Experience as</label>
+                <select id="pmt-role" name="role" onchange="this.form.submit()">
+                  {% for role in pmt_roles %}
+                    <option value="{{ role }}" {% if pmt_role == role %}selected{% endif %}>{{ role }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            {% endif %}
+            {% if config.ENTRA_AUTH_ENABLED and current_user.is_authenticated %}
+              <form method="post"
+                    action="{{ url_for('entra_auth.logout') }}"
+                    class="app-navigation__form">
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ entra_logout_csrf_token() }}">
+                <button class="app-navigation__button" type="submit">Sign out</button>
+              </form>
+            {% endif %}
+            <button class="theme-toggle"
+                    type="button"
+                    data-theme-toggle
+                    aria-label="Switch theme"
+                    aria-pressed="false">
+              <img class="theme-toggle__moon"
+                   src="{{ url_for('static', filename='assets/icons/moon_outline.svg') }}"
+                   alt="">
+              <img class="theme-toggle__sun"
+                   src="{{ url_for('static', filename='assets/icons/sun_outline.svg') }}"
+                   alt="">
+            </button>
+          </div>
+        </header>
+        {% if config.APP_ENV == 'development' %}
+          <div class="pmt-development-banner">
+            <span>Development data is temporary and resets when the application restarts</span>
+          </div>
+        {% endif %}
+        <main id="main-content">
+          {% block content %}
+          {% endblock content %}
+        </main>
       </div>
-    </header>
-    <main id="main-content">
-      {% block content %}
-      {% endblock content %}
-    </main>
-    <footer class="app-footer mt-auto">
-      <div class="container app-footer__inner">
-        <span>Flask service reference</span>
-        <a href="{{ url_for('main.health') }}">Service health</a>
-      </div>
-    </footer>
+    </div>
     {% if config.VITE_DEV_SERVER_URL %}
       <script type="module" src="{{ vite_asset('@vite/client') }}"></script>
     {% endif %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}
+  Mature Activity
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">Lifecycle management</p>
+      <h1>Mature Activity</h1>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <form class="pmt-filter-bar"
+            method="get"
+            action="{{ url_for('pmt.mature') }}">
+        <label class="form-label" for="id">Exact Maintenance Activity ID</label>
+        <div class="d-flex gap-2">
+          <input class="form-control"
+                 id="id"
+                 name="id"
+                 value="{{ activity_id }}"
+                 placeholder="MA-100001">
+          <button class="btn btn-primary" type="submit">Find Maintenance Activity</button>
+        </div>
+      </form>
+      {% if activity %}
+        <div class="maturity-stages" aria-label="Lifecycle stages">
+          {% for stage in ['IL1.1','IL1.2','IL1.3','IL2','IL3','IL4','IL5'] %}
+            <div class="maturity-stage
+                        {% if activity.lifecycle == stage %}active{% endif %}">
+              <span>{{ stage }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        <section class="pmt-status-panel">
+          <h2>{{ activity.id }} · {{ activity.title }}</h2>
+          <p>
+            Current lifecycle: <strong>{{ activity.lifecycle }}</strong>
+          </p>
+          <p>
+            Current priority: <strong>{{ activity.prioritization_status or 'Backlog' }}</strong>
+          </p>
+          {% if activity.lifecycle == 'IL2' and pmt_role == 'PMT Member' %}
+            <p>
+              PMT Priority is read-only. An Admin must prioritize this Maintenance Activity before it can move to IL3.
+            </p>
+          {% endif %}
+          <a class="btn btn-outline-primary"
+             href="{{ url_for('pmt.edit_activity', activity_id=activity.id) }}">Edit / enrich saved values</a>
+          {% set next_stage = {'IL1.1':'IL1.2','IL1.2':'IL1.3','IL1.3':'IL2','IL2':'IL3','IL3':'IL4','IL4':'IL5'}[activity.lifecycle] if activity.lifecycle != 'IL5' else None %}
+          {% if next_stage %}
+            <form method="post"
+                  action="{{ url_for('pmt.transition', activity_id=activity.id) }}"
+                  class="mt-3">
+              <input type="hidden" name="target" value="{{ next_stage }}">
+              <button class="btn btn-primary" type="submit">Advance to {{ next_stage }}</button>
+            </form>
+          {% else %}
+            <p class="mt-3">
+              <strong>Completed at IL5.</strong>
+            </p>
+          {% endif %}
+          {% if activity.lifecycle == 'IL2' and pmt_role == 'Admin' %}
+            <a class="btn btn-outline-primary mt-2"
+               href="{{ url_for("pmt.prioritization") }}?activity_id={{ activity.id }}">Open in Prioritization</a>
+          {% endif %}
+        </section>
+      {% endif %}
+    </div>
+  </section>
+{% endblock content %}

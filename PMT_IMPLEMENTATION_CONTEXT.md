@@ -1,0 +1,192 @@
+# PMT Implementation Context
+
+## Purpose
+
+This document is the handover source for the rebuilt Product Maintenance Tool in GF_PMTT. It records implemented behavior, architecture, field mappings, rules, tests, limitations, and backlog for developers and future AI agents.
+
+## Repository authority
+
+- GF_PMTT is authoritative for application architecture and deployment.
+- Legacy is read-only evidence for PMT functionality and business intent.
+- Grundfos_Design_Manual is read-only visual authority; approved assets may be copied into maintained frontend source locations.
+
+## Applicable repository instructions
+
+- Read AGENTS.md and `.github/copilot-instructions.md` before PMT changes.
+- Preserve the Flask application factory and blueprints, shared errors, Vite, configuration, and Azure pipeline.
+- Use temporary in-memory server data plus browser localStorage for local activities and prototype requests; no SQLite, runtime Excel, or speculative database.
+- Update maintained documentation and `docs/project-files.md` for every maintained file change.
+- Follow `docs/style-guide.md` and the approved Grundfos palette/assets.
+
+## Current architecture
+
+GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint backed by a database-independent repository contract, an in-memory implementation, deterministic fixtures, domain rules, and application services.
+
+## Implemented functionality
+
+- PMT landing, create MA, portfolio table/dashboard, detail, edit/enrich, mature lifecycle, prioritization, rejected deletion, and two-MA comparison are implemented.
+- Development-only roles: User, PMT Member, Admin. Role switching uses a signed Flask session and backend authorization.
+- Deterministic in-memory repository with seed data, create/list/get/update/delete, filters, history, and version numbers.
+- Numeric zero is preserved; collection fields use lists; Purpose 1/2 hierarchy is centralized.
+- Shared Flask/Jinja/Vite shell and shared error handling remain in place.
+
+## Functional parity matrix
+
+| Capability         | Legacy behavior                   | GF_PMTT behavior                                                       | Result                       | Evidence                                     |
+| ------------------ | --------------------------------- | ---------------------------------------------------------------------- | ---------------------------- | -------------------------------------------- |
+| Create MA          | IL1 creation                      | Server-validated IL1 form and in-memory repository                     | PARITY                       | app/pmt/routes.py, forms.py, services.py     |
+| Portfolio          | Table, filters, dashboards        | Table/filter/dashboard views with live repository aggregation          | PARITY                       | app/templates/pmt/portfolio.html             |
+| MA detail/edit     | Read/edit based on role           | Read detail plus PMT Member/Admin edit                                 | PARITY                       | activity_detail.html, activity_form.html     |
+| Lifecycle          | Sequential IL1-IL5                | Sequential backend transitions and history                             | PARITY                       | domain.py, services.py                       |
+| Priority           | Backlog/Prioritized/Rejected      | Admin decisions and history; IL2-to-IL3 promotion is a separate action | IMPROVED                     | prioritization.html, priority_decision route |
+| Comparison         | Two slots and independent removal | Session-bound slots with first-free/add and independent replace/remove | PARITY                       | compare.html, compare route                  |
+| Rejection/deletion | Admin rejected deletion           | Admin-only in-process delete with reset on restart                     | PARITY                       | delete route and repository                  |
+| Real persistence   | Legacy SQLite prototype           | Explicitly deferred to operational database decision                   | DEFERRED_EXTERNAL_DEPENDENCY | docs/pmt.md                                  |
+| Entra production   | Legacy untrusted demo role        | Template Entra remains optional; PMT Development role is separate      | DEFERRED_EXTERNAL_DEPENDENCY | app/plugins boundary                         |
+| Real attachments   | Legacy metadata placeholder       | Metadata placeholder only                                              | DEFERRED_EXTERNAL_DEPENDENCY | Request scope                                |
+
+## Tests
+
+The maintained suite passes with 85 tests and 84.76% app coverage. Focused PMT tests cover roles, numeric zero, workbook purpose hierarchy, conditional requirements, field locks, lifecycle, priority history, rejection/deletion, route access, shared filters, portfolio, dashboards, comparison, create/edit, and production role fail-closing.
+
+## Out of scope
+
+No SQLite, runtime Excel, operational localStorage persistence, Azure SQL, production Entra registration, Snowflake, Blob storage, Where Used, or enterprise lookups.
+
+## Open decisions
+
+- Later-stage IL3-IL5 mandatory fields need business confirmation.
+- Operational Azure database and identity mapping require approved platform decisions.
+
+## Known defects and risks
+
+- Legacy defects are not reproduced: display-save mismatch, PMT Member IL2-to-IL3 promotion, arbitrary row caps, timestamp ID collisions, async priority stale UI, and untrusted role header.
+- Future enterprise dependencies remain interfaces and placeholders only.
+
+## File ownership
+
+- Backend: app/pmt/domain.py, services.py, repositories.py, in_memory_repository.py, fixtures.py.
+- Frontend: frontend/src/main.js, main.scss, templates under app/templates/pmt.
+- Joint review: routes, forms, PMT context, repository contract.
+
+## Work log
+
+### 2026-12-09 — PMT rebuild implementation
+
+- Summary: Implemented PMT blueprint, domain, repository contract, in-memory fixtures/services, role-aware UI, lifecycle, priority, compare, and docs.
+- Files changed: app/pmt; app/templates/pmt; app/**init**.py; app/main/routes.py; frontend/src/main.js; frontend/src/styles/main.scss; tests/test_pmt.py; docs/pmt.md; PMT_IMPLEMENTATION_CONTEXT.md; pyproject.toml; README.md; docs project references.
+- Decisions: no SQLite, no runtime Excel, no operational database, no speculative Azure database, and no Entra registration.
+- Tests: 77 pytest tests passed; Ruff and djLint passed; npm check passed.
+- Remaining work: install Node.js 22, run npm quality/build, run visible browser create/role/lifecycle workflow with Vite running, and confirm unresolved later-stage fields with business owner.
+
+### 2026-12-09 — Detailed lifecycle and browser functionality
+
+- Summary: Added IL1.1–IL5 detailed stages, legacy read-only enforcement, local browser activity/analysis/theme persistence, Where Used tracking, portfolio purpose/status columns, pie/financial dashboard views, and form field filters.
+- Files changed: app/pmt/domain.py, services.py, routes.py, in_memory_repository.py, forms.py, fixtures.py; app/templates/pmt; frontend/src/main.js; frontend/src/styles/main.scss; docs/pmt.md; tests/test_pmt.py.
+- Decisions: Complex IL2→IL3 promotion requires prioritization; prioritization itself does not promote; legacy fixtures are read-only; browser local activity data is re-synchronized through an API endpoint.
+- Tests: 77 pytest tests passed; Ruff and djLint passed; npm lint/style/Prettier/Vite build passed.
+- Remaining work: complete live browser workflow verification, workbook field master confirmation, and extended financial duplicate/exclusion reporting.
+
+### 2026-12-10 — Agent handover prompt
+
+- Summary: Added `.github/prompts/pmt-continuation-handover.prompt.md` as a workspace prompt for continuing PMT implementation with repository-safe handover instructions.
+- Files changed: `.github/prompts/pmt-continuation-handover.prompt.md`, `docs/project-files.md`, `PMT_IMPLEMENTATION_CONTEXT.md`.
+- Decisions: The prompt is workspace-scoped and parameterized with a next-subtask input.
+- Tests: No runtime behavior changed; documentation and frontmatter manually verified.
+- Remaining work: Invoke the prompt for the next assigned PMT subtask.
+
+### 2026-12-10 — Continuation validation
+
+- Summary: Checked the running development endpoints and focused PMT test suite while continuing the handover's first priority, live workflow verification.
+- Files changed: `PMT_IMPLEMENTATION_CONTEXT.md` only; no application behavior changed.
+- Verification: `/health`, `/pmt/`, and Vite's `/@vite/client` returned HTTP 200; `pytest -q tests/test_pmt.py` passed (12 tests).
+- Browser workflow: NOT VERIFIED. Browser automation was unavailable in this session. A shell-driven create/transition probe did not complete reliably and is not evidence of functional success or failure. No visual, localStorage, or end-to-end browser result is claimed.
+- Quality checks: Ruff lint/format, both djLint checks, all 77 pytest tests (83.05% coverage), and `npm run check` passed. The Vite build reported unresolved-at-build-time `/static` font/icon references that are retained for runtime resolution.
+- Remaining work: Run the create, role, lifecycle, prioritization, and comparison flows in a real browser, including localStorage persistence, then update the parity matrix with observed results.
+
+### 2026-12-10 — Workbook field and purpose alignment
+
+- Summary: Used the newly supplied workbook as a read-only reference. Reorganized the form into Description, Resources, Time, Financials, and Status; replaced purpose choices with `Activity purpose` rows 4–23; aligned supported Simple/Complex requirements and explicit phase update locks with `Activity phases & Data_v2`; added the missing date, people, plant, and review fields. Removed the portfolio phase column and abbreviated action labels, while retaining historical `MA-` identifiers and legacy values.
+- Files changed: `app/pmt/domain.py`, `forms.py`, `services.py`, `routes.py`, `app/templates/pmt/activity_form.html`, `activity_detail.html`, `mature.html`, `portfolio.html`, `prioritization.html`, `frontend/src/main.js`, `frontend/src/styles/main.scss`, `tests/test_pmt.py`, `docs/pmt.md`, `docs/project-files.md`, `docs/style-guide.md`, and this context. The supplied workbook was not modified or loaded at runtime.
+- Decisions: An attachment is optional at IL1.1 and required for Complex activities from IL1.2, interpreting its overall mandatory flag alongside the optional IL1.1 cell. Explicit workbook update locks are enforced; TBD or uncertain cells are not promoted to hard rules. Finance approval is optional. Legacy records remain read-only and are not reclassified.
+- Functional parity: The existing table already had separate purpose columns, Functions Involved, text-only status colors, and title filtering. The lifecycle phase column is now removed. The mobile navigation stacks above the workspace, and status colors differ by theme. A headless Edge smoke check rendered the create form and confirmed its initial required indicator; a complete interactive browser workflow remains unverified.
+- Verification: 18 focused PMT tests and 83 full-suite tests passed (84.52% coverage); Ruff, both djLint checks, and `npm run check` passed. The Vite build retains runtime references for static fonts and an icon.
+- Known gaps: Functional-role conditional requirements, divisional splits, priority-score calculation, and uncertain update permissions need business confirmation. Historical browser records with previous purpose labels need a reviewed migration; browser synchronization does not guarantee persistence of later edits or lifecycle decisions. Attachments are metadata only.
+- Next recommended subtask: Verify the complete Simple and Complex create/edit/maturity workflows and both themes in a real browser, including localStorage and the workbook's pending business decisions.
+
+### 2026-12-10 — Shared filters and visual refinement
+
+- Summary: Moved portfolio and prioritization filters into a shared top-bar panel. Filters persist in the signed session across both views and portfolio table/dashboard navigation; the IL2 queue applies the same filters and its IL2 restriction. Dashboard aggregates now honor the active filters.
+- Visual changes: Refined spacing, form and table hierarchy, neutral separators, dark-mode button contrast, and responsive filter layout using the legacy page as read-only inspiration.
+- Files changed: `app/pmt/routes.py`, `repositories.py`, `in_memory_repository.py`, `services.py`, `app/templates/base.html`, `app/templates/pmt/portfolio.html`, `prioritization.html`, `frontend/src/main.js`, `frontend/src/styles/main.scss`, `tests/test_pmt.py`, `docs/pmt.md`, `docs/style-guide.md`, and this context.
+- Verification: 20 focused PMT tests and 85 full-suite tests passed (84.76% coverage); Ruff, both djLint checks, and `npm run check` passed. The Vite build retains runtime references for static fonts and an icon.
+- Browser verification: Headless Edge rendered the portfolio at desktop and narrow window sizes; full interactive filter-panel and exact mobile-viewport verification were not available in this session.
+
+## Next backlog
+
+### Frontend
+
+- Goal: complete live browser verification of create, role, lifecycle, prioritization, comparison, and localStorage persistence; then refine responsive verification and add component-level purpose/theme/browser behavior tests.
+- Dependencies: Node.js 22 and installed npm dependencies.
+- Likely files: frontend/src/main.js, frontend/src/styles/main.scss, app/templates/pmt.
+- Recommended owner: Developer A.
+- Joint review: role visibility and lifecycle/priority contract.
+
+### Backend/domain
+
+- Goal: confirm IL3-IL5 mandatory fields and implement remaining stage validations if required.
+- Dependencies: approved PMT attribute workbook/business confirmation.
+- Likely files: app/pmt/domain.py, services.py, fixtures.py.
+- Recommended owner: Developer B.
+- Joint review: lifecycle and field contract changes.
+
+### Joint contracts
+
+- Goal: formalize MA DTO/form-to-domain mapping and repository transition semantics.
+- Dependencies: future database and API decisions.
+- Likely files: app/pmt/forms.py, repositories.py, services.py.
+- Joint review: Developer A and Developer B.
+
+### Azure/platform
+
+- Goal: run npm quality/build and deploy only through the unchanged Azure pipeline model.
+- Dependencies: Node.js and Azure environment decisions.
+- Likely files: azure-pipelines.yml, vite.config.js, docs/azure-devops.md.
+- Joint review: release owner.
+
+### Database
+
+- Goal: select operational Azure database, identity/network/driver/ORM/migration approach, then implement repository adapter.
+- Dependencies: organizational architecture decision.
+- Likely files: future app/pmt adapter and config/migrations only after approval.
+- Joint review: Backend, database, platform owners.
+
+### Authentication
+
+- Goal: map Entra roles to User/PMT Member/Admin and production shared identity store.
+- Dependencies: Entra app registration and role assignment.
+- Likely files: app/plugins/entra_auth, app/pmt/permissions.py, app/pmt/routes.py.
+- Joint review: authentication and PMT owners.
+
+### External integrations
+
+- Goal: add only approved enterprise reference and attachment/Where Used integrations.
+- Dependencies: Azure/Snowflake/file storage decisions.
+- Likely files: future app/adapters and service modules.
+- Joint review: domain and platform owners.
+
+## Design implementation
+
+- Shared shell uses a 244-pixel left sidebar and compact top bar inspired by the Legacy Activity Management page.
+- Uses approved Dark Blue, Navy, Ice Grey, Mist Blue, Signal Orange, and icon assets.
+- Theme control is icon-only with approved moon/sun assets.
+- Light and dark surfaces avoid black page backgrounds and use neutral structural borders.
+- Typography uses approved Grundfos TheSans Regular/Bold WOFF2 and Italic/Extra-Light TTF files copied into app/static/fonts.
+
+## Development data behavior
+
+Local Maintenance Activities and prototype analysis requests are persisted in browser localStorage. The Flask process also holds deterministic seed and synchronized local records temporarily. Browser data is restored after Flask restart through the local-activity sync endpoint; clearing browser storage removes local records.
+
+## Lifecycle rules
+
+Supported stages are IL1.1 Describe, IL1.2 Backoffice Review, IL1.3 Functional Review, IL2 Prioritization & Planning, IL3 Detailing, IL4 Implementation, and IL5 Completed. Older IL1 records normalize to IL1.1.
