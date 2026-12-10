@@ -152,6 +152,54 @@ def test_logout_form_uses_a_session_bound_csrf_token(monkeypatch):
     assert b'method="post"' in page.data
 
 
+def test_sidebar_displays_authenticated_identity_and_clears_after_logout(monkeypatch):
+    app = create_app(EntraTestConfig)
+    monkeypatch.setattr(
+        app.extensions["entra_oauth"], "create_client", lambda _name: FakeOAuthClient()
+    )
+    client = app.test_client()
+
+    anonymous = client.get("/pmt/")
+    assert b"Not signed in" in anonymous.data
+    assert b'href="/auth/login"' in anonymous.data
+    assert b"Example User" not in anonymous.data
+
+    client.get("/auth/callback")
+    signed_in = client.get("/pmt/")
+    assert b"Example User" in signed_in.data
+    assert b"user@example.com" in signed_in.data
+    assert b"test-access-token" not in signed_in.data
+    assert b"Not signed in" not in signed_in.data
+
+    with client.session_transaction() as browser_session:
+        csrf_token = browser_session["entra_logout_csrf_token"]
+    assert client.post("/auth/logout", data={"csrf_token": csrf_token}).status_code == 302
+    signed_out = client.get("/pmt/")
+    assert b"Not signed in" in signed_out.data
+    assert b"Example User" not in signed_out.data
+    assert b"user@example.com" not in signed_out.data
+
+
+def test_sidebar_escapes_identity_and_falls_back_to_preferred_username():
+    app = create_app(EntraTestConfig)
+    app.extensions["entra_user_store"].save(
+        EntraUser(
+            id="user-123",
+            full_name="<Example User>",
+            email="",
+            preferred_username="preferred@example.com",
+        )
+    )
+    client = app.test_client()
+    with client.session_transaction() as browser_session:
+        browser_session["_user_id"] = "user-123"
+        browser_session["_fresh"] = True
+
+    page = client.get("/pmt/")
+    assert b"&lt;Example User&gt;" in page.data
+    assert b"preferred@example.com" in page.data
+
+
 def test_anonymous_identity_endpoint_returns_json_401():
     app = create_app(EntraTestConfig)
 

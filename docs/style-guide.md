@@ -117,6 +117,9 @@ mode and white logo in dark mode. Theme control is icon-only and uses the approv
 assets. Development role switching and the shared portfolio/prioritization filter panel appear in
 the top bar; temporary data is disclosed beneath it.
 
+The sidebar identity area shows the authenticated Entra user's name and available email or preferred
+username, and otherwise shows the signed-out state. Long identity values wrap within the sidebar.
+
 At narrow widths, navigation moves above the workspace and wraps to remain accessible. Portfolio
 status text uses theme-specific green, orange, and red shades for on-track, challenged, and decision
 required, while not-started text uses the default color.

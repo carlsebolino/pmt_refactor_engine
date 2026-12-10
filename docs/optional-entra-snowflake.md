@@ -26,6 +26,12 @@ plugin only when its feature flag is true.
 7. When Snowflake is enabled, `SnowflakeOAuthClient` takes the token from `current_user` and opens a
    connection with `authenticator="oauth"`.
 
+The sidebar shows the authenticated user's name and email from the existing identity claims. If
+email is unavailable, it displays the preferred username when present; that value is not necessarily
+an email address. When Entra is disabled or the visitor is signed out, the sidebar says **Not signed
+in**; an enabled plugin also offers a sign-in link. Displaying this identity does not protect PMT
+routes or map Entra roles to PMT's separate development roles.
+
 Permission checks are a separate explicit switch. A route without `@permission_required` is
 unaffected. A decorated route fails closed with HTTP 403 while
 `ENTRA_PERMISSION_CHECKS_ENABLED=false`; it never becomes public merely because a deployment

@@ -47,7 +47,7 @@ GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint 
 
 ## Tests
 
-The maintained suite passes with 85 tests and 84.76% app coverage. Focused PMT tests cover roles, numeric zero, workbook purpose hierarchy, conditional requirements, field locks, lifecycle, priority history, rejection/deletion, route access, shared filters, portfolio, dashboards, comparison, create/edit, and production role fail-closing.
+The maintained suite passes with 87 tests and 84.76% app coverage. Focused PMT tests cover roles, numeric zero, workbook purpose hierarchy, conditional requirements, field locks, lifecycle, priority history, rejection/deletion, route access, shared filters, portfolio, dashboards, comparison, create/edit, and production role fail-closing.
 
 ## Out of scope
 
@@ -121,6 +121,13 @@ No SQLite, runtime Excel, operational localStorage persistence, Azure SQL, produ
 - Files changed: `app/pmt/routes.py`, `repositories.py`, `in_memory_repository.py`, `services.py`, `app/templates/base.html`, `app/templates/pmt/portfolio.html`, `prioritization.html`, `frontend/src/main.js`, `frontend/src/styles/main.scss`, `tests/test_pmt.py`, `docs/pmt.md`, `docs/style-guide.md`, and this context.
 - Verification: 20 focused PMT tests and 85 full-suite tests passed (84.76% coverage); Ruff, both djLint checks, and `npm run check` passed. The Vite build retains runtime references for static fonts and an icon.
 - Browser verification: Headless Edge rendered the portfolio at desktop and narrow window sizes; full interactive filter-panel and exact mobile-viewport verification were not available in this session.
+
+### 2026-12-10 — Sidebar identity
+
+- Summary: Replaced the placeholder sidebar identity with the authenticated Entra user's name and email, falling back to preferred username when email is absent. Signed-out users see an explicit signed-out state and, when Entra is enabled, a sign-in link. The identity also remains visible on narrow screens.
+- Files changed: `app/templates/base.html`, `frontend/src/styles/main.scss`, `tests/test_main.py`, `tests/test_entra_auth_plugin.py`, `docs/optional-entra-snowflake.md`, `docs/style-guide.md`, and this context.
+- Security and dependencies: This is display-only and does not enable Entra, add Graph permissions, protect PMT routes, or map Entra roles to PMT roles. Profile values come from the existing server-side user model; tokens are not rendered. Entra configuration and the production shared user store remain prerequisites for real sign-in.
+- Verification: 87 tests passed (84.76% app coverage); Ruff, both djLint checks, and `npm run check` passed. Tests simulate the Entra callback; a real tenant sign-in was not verified. The Vite build retained runtime references to existing static fonts and an icon.
 
 ## Next backlog
 

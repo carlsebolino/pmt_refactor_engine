@@ -63,8 +63,18 @@
         <div class="app-sidebar__identity">
           <span class="app-sidebar__identity-icon" aria-hidden="true"></span>
           <div>
-            <span class="app-sidebar__identity-name">User Usersen</span>
-            <span class="app-sidebar__identity-email">user@grundfos.com</span>
+            {% if config.ENTRA_AUTH_ENABLED and current_user.is_authenticated %}
+              <span class="app-sidebar__identity-name">{{ current_user.full_name or 'Signed-in user' }}</span>
+              {% if current_user.email or current_user.preferred_username %}
+                <span class="app-sidebar__identity-email">{{ current_user.email or current_user.preferred_username }}</span>
+              {% endif %}
+            {% else %}
+              <span class="app-sidebar__identity-name">Not signed in</span>
+              {% if config.ENTRA_AUTH_ENABLED %}
+                <a class="app-sidebar__identity-email"
+                   href="{{ url_for('entra_auth.login') }}">Sign in</a>
+              {% endif %}
+            {% endif %}
           </div>
         </div>
       </aside>

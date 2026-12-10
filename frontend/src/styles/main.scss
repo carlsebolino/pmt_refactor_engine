@@ -161,10 +161,14 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 0;
+  margin-top: auto;
   padding: 18px 20px;
   border-top: 1px solid var(--bs-border-color);
   color: var(--gf-dark-blue);
+}
+
+.app-sidebar__development + .app-sidebar__identity {
+  margin-top: 0;
 }
 
 [data-bs-theme="dark"] .app-sidebar__identity {
@@ -187,6 +191,7 @@ body {
 
 .app-sidebar__identity-name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .app-sidebar__identity-email {
@@ -748,9 +753,12 @@ textarea:focus {
   }
 
   .app-sidebar__title,
-  .app-sidebar__development,
-  .app-sidebar__identity {
+  .app-sidebar__development {
     display: none;
+  }
+
+  .app-sidebar__identity {
+    padding: 10px 16px;
   }
 
   .app-sidebar__navigation {
