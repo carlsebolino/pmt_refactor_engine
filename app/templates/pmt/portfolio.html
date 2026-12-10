@@ -88,10 +88,21 @@
               <label class="form-label" for="financialTo">To</label>
               <input id="financialTo" class="form-control" type="month">
             </div>
+            <div class="col-md-3" id="financialModeControl">
+              <label class="form-label" for="financialMode">Time view</label>
+              <select id="financialMode" class="form-select">
+                <option value="cumulative">Cumulative</option>
+                <option value="period">By period</option>
+              </select>
+            </div>
           </div>
           <div id="financialSummary" class="dashboard-row">
-            <span>Filtered records</span><strong>{{ activities|length }}</strong>
+            <span>Records plotted</span><strong id="financialRecords">0</strong>
           </div>
+          <div class="dashboard-row">
+            <span>Records excluded</span><strong id="financialExcluded">0</strong>
+          </div>
+          <p id="financialMessage" role="status"></p>
           <div id="financialBars" class="pmt-financial-bars"></div>
         </section>
       {% else %}
@@ -108,15 +119,16 @@
                   <th>Functions Involved</th>
                   <th>Status</th>
                   <th>Priority</th>
-                  <th>Actions</th>
+                  <th>Phase</th>
                 </tr>
               </thead>
               <tbody>
                 {% for activity in activities %}
-                  <tr>
+                  <tr class="pmt-activity-row">
                     <td>{{ activity.id }}</td>
                     <td>
-                      <a href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">{{ activity.title }}</a>
+                      <a class="pmt-activity-link"
+                         href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">{{ activity.title }}</a>
                     </td>
                     <td>{{ activity.purpose_level_1 }}</td>
                     <td>{{ activity.purpose_level_2 }}</td>
@@ -134,8 +146,7 @@
                     </td>
                     <td>{{ activity.prioritization_status or 'Backlog' }}</td>
                     <td>
-                      <a class="btn btn-sm btn-outline-primary"
-                         href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">Open</a>
+                      <span class="pmt-phase">{{ activity.lifecycle }}</span>
                     </td>
                   </tr>
                 {% endfor %}
@@ -152,8 +163,33 @@
       {% endif %}
     </div>
   </section>
+  {% if view != 'dashboard' and activities %}
+    <dialog class="pmt-activity-dialog"
+            data-activity-dialog
+            aria-labelledby="activity-dialog-title">
+      <div class="pmt-activity-dialog__header">
+        <h2 id="activity-dialog-title">Activity details</h2>
+        <button class="pmt-activity-dialog__close"
+                type="button"
+                data-activity-dialog-close
+                aria-label="Close activity details"
+                title="Close activity details">
+          <img src="{{ url_for('static', filename='assets/icons/close_outline.svg') }}"
+               alt="">
+        </button>
+      </div>
+      <div class="pmt-activity-dialog__body">
+        <p data-activity-dialog-status role="status"></p>
+        <div data-activity-dialog-content></div>
+        <a class="btn btn-outline-primary" data-activity-dialog-fallback hidden>Open full details</a>
+      </div>
+    </dialog>
+  {% endif %}
   <script id="portfolio-dashboard-data" type="application/json">{{ activities|tojson }}</script>
   {% if created_activity %}
     <script id="created-activity-data" type="application/json">{{ created_activity|tojson }}</script>
+  {% endif %}
+  {% if deleted_activity_id %}
+    <script id="deleted-activity-data" type="application/json">{{ deleted_activity_id|tojson }}</script>
   {% endif %}
 {% endblock content %}

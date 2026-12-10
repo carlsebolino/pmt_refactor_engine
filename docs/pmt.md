@@ -22,7 +22,10 @@ Outside Development, role switching is forbidden and routes fail closed. Entra r
 - `/pmt/activities/create` create a Maintenance Activity
 - `/pmt/portfolio` table/dashboard portfolio
 - `/pmt/activities/<id>` detail
+- `/pmt/activities/<id>?overlay=1` detail fragment used by the portfolio overlay
+- `/pmt/activities/<id>/attachment` download the temporary attachment
 - `/pmt/activities/<id>/edit` PMT Member/Admin edit
+- `/pmt/activities/<id>/maturity-check` non-saving maturity readiness check
 - `/pmt/mature` exact-ID lifecycle workflow
 - `/pmt/prioritization` Admin queue and decisions
 - `/pmt/compare` comparison of two Maintenance Activities
@@ -32,8 +35,33 @@ Outside Development, role switching is forbidden and routes fail closed. Entra r
 The top-bar filter panel is available in the portfolio and prioritization queue. Applying filters
 stores them in the current signed Flask session, so they remain in effect when moving between
 these views or between the portfolio table and dashboards. Clear all removes the shared filters.
+Pressing Enter in a filter text field applies the current selections, just like Apply filters.
 The prioritization queue additionally shows only IL2 activities; a conflicting lifecycle filter
 therefore produces an empty queue. Dashboard counts use the same filtered activities.
+
+The portfolio table shows each activity's lifecycle phase. Selecting a row opens a scrollable
+activity overlay without leaving the portfolio. Escape or the close button returns focus to the
+activity link. The direct detail page remains available for modified clicks, unsupported browsers,
+and when the overlay cannot load.
+
+The search field selector is integrated into the text input and can limit search to any combination
+of ID, title, and description; leaving the search-field selection empty searches all three. Functions
+and divisions allow multiple selections, matching any selected value within each dropdown. Different
+filters are combined together. Purpose levels use
+single-select dropdowns, with Level 2 choices limited by Level 1. Filter options include historical
+values found in the repository as well as current create-form choices.
+
+Create, edit, and populated Mature Activity forms have their own top-bar filter panel with Section
+and Requirement dropdowns. They filter the visible fields immediately without changing the form
+values; Clear all resets both dropdowns, and Done closes the panel. These form filters are separate
+from portfolio filters. On the maturity page, required markers describe the next stage while update
+locks reflect the current stage.
+
+The financial overview groups valid numeric values by impact year, impact month, division, or
+initiating function. Time views can show cumulative totals or individual periods. A date range or
+time grouping excludes activities without a valid impact month; the view reports the number of
+records plotted and excluded. The current view does not yet include the legacy chart's lifecycle
+breakdown, other-cost metric, or duplicate-record warnings.
 
 ## Lifecycle stages
 
@@ -46,6 +74,21 @@ therefore produces an empty queue. Dashboard counts use the same filtered activi
 - IL5 Completed
 
 Older IL1 records are treated as IL1.1.
+
+Mature Activity displays the current and completed stages, the fields used for editing, and live
+server-side checks for the next stage. Fields with missing or invalid values are highlighted, and
+the Mature Activity button is enabled only when the checks pass. Save changes validates and saves
+the current stage; Mature Activity validates the submitted values, permissions, field locks, and
+the next stage in one version-checked update. Failed advances do not save partial changes. A complex
+IL2-to-IL3 advance still requires Admin prioritization and an Admin to advance it. Completed
+activities cannot advance. Attachment uploads follow the temporary storage limits described below.
+An activity changed in another session must be reloaded before saving.
+
+In Development only, PMT Members and Admins can update and mature legacy seed activities through
+Mature Activity; Admins can prioritize them. These changes are temporary and reset when Flask
+restarts. Original legacy files are never modified, and legacy deletion and the separate edit route
+remain unavailable. Existing historical purpose values are retained; changed purpose values must
+follow the current hierarchy. Outside Development, these fixture exceptions are not enabled.
 
 ## Workbook field structure
 
@@ -64,18 +107,34 @@ are enforced server-side where the workbook explicitly says updates are not poss
 
 The workbook marks functional-role requirements, divisional splits, the priority-score calculation,
 and some later updates as conditional, TBD, or uncertain. These are not inferred as hard rules.
-Attachment handling remains metadata only. Previously stored local activities with old purpose
+Previously stored local activities with old purpose
 labels may require a reviewed migration before restoration or editing; legacy labels are not
 silently reclassified.
 
+New activities use the signed-in Entra user's name for both initiator and initial driver. When Entra
+is enabled, sign-in is required to create an activity. With Entra disabled, Development uses the
+explicit placeholder `Development user`; creation without a verified identity is unavailable
+outside Development. The initiator is retained on edit and the driver can subsequently be updated.
+Browser restoration requires an available identity and, when Entra is enabled, restores only records
+whose initiator matches the current user's name.
+Functions and divisions support multiple selections. Divisions offer CBS, DBS, IND, WU, and Service;
+existing historical values remain visible during editing. The function option shown as None retains
+the historical `None(FYI)` stored value for compatibility.
+
+The form accepts one file up to 5 MB. File bytes are held only in Flask process memory, not browser
+storage or the activity JSON. Downloads use an attachment response, and require sign-in when Entra
+is enabled. Files are lost on restart and are not shared across workers; a restored activity must be
+given a new file. Legacy attachment names do not imply that a file is available. This is prototype
+storage, not an enterprise document service or production access-control model.
+
 ## Browser persistence
 
-Successfully created local Maintenance Activities and Where Used prototype requests are stored in browser localStorage. Theme preference is also persistent. Legacy seed activities remain read-only and cannot be edited, matured, prioritized, or deleted. Browser synchronization is a prototype: subsequent edits and lifecycle decisions are not guaranteed to survive a Flask restart.
+Successfully created local Maintenance Activities are stored in browser localStorage. Theme preference is also persistent. Legacy seed activities can be edited and prioritized only through the Development workflows above and cannot be deleted. Successful rejected-activity deletion removes the local browser copy when the portfolio loads. Browser synchronization is a prototype: subsequent edits and lifecycle decisions are not guaranteed to survive a Flask restart.
 
-## Self-service routes
+## Comparison
 
-- `/pmt/where-used`
-- `/pmt/analysis-progress`
+The comparison page has two independent slots. Removing an activity leaves the other slot in place;
+the queue's Compare action fills the first empty slot, or replaces the second when both are full.
 
 ## Repository boundary
 
@@ -83,4 +142,4 @@ Successfully created local Maintenance Activities and Where Used prototype reque
 
 ## External limitations
 
-No Azure SQL, SQLite, runtime Excel loading, Blob Storage, real attachment storage, live Enterprise reference lookup, Power BI, Snowflake, or production Entra configuration is implemented.
+No Azure SQL, SQLite, runtime Excel loading, Blob Storage, durable attachment storage, live Enterprise reference lookup, Power BI, Snowflake, or production Entra configuration is implemented.

@@ -50,17 +50,14 @@ def activity_from_form(form, existing: MaintenanceActivity | None = None) -> Mai
     activity.planned_start_date = form.get("plannedStart", "").strip()
     activity.planned_completion_date = form.get("plannedCompletion", "").strip()
     activity.financial_impact_date = form.get("financialImpactDate", "").strip() or requested_date
-    activity.purchasing_function = form.get("purchasingFunction", "").strip()
-    activity.category_manager = form.get("categoryManager", "").strip()
+    activity.purchasing_function = form.get(
+        "purchasingFunction", activity.purchasing_function
+    ).strip()
+    activity.category_manager = form.get("categoryManager", activity.category_manager).strip()
     mpi_relevance = form.get("mpiRelevance", "")
     activity.mpi_relevance = None if mpi_relevance == "" else mpi_relevance == "yes"
     activity.next_pmt_review = form.get("nextPmtReview", "").strip()
     activity.status_comments = form.get("statusComments", "").strip()
     activity.activity_status = form.get("activityStatus", activity.activity_status)
     activity.finance_approval = form.get("financeApproval", activity.finance_approval)
-    attachment_name = form.get("businessCase", "").strip()
-    if not activity.attachments or attachment_name != activity.attachments[0].get("name"):
-        activity.attachments = (
-            [{"name": attachment_name, "placeholder": True}] if attachment_name else []
-        )
     return activity

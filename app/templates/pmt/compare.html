@@ -17,7 +17,6 @@
             <section class="pmt-comparison-slot">
               <h2>Comparison slot {{ index + 1 }}</h2>
               <form method="post" action="{{ url_for('pmt.compare') }}">
-                <input type="hidden" name="action" value="replace">
                 <input type="hidden" name="slot" value="{{ index }}">
                 <label class="form-label" for="slot{{ index }}">Maintenance Activity</label>
                 <select class="form-select" id="slot{{ index }}" name="activity_id">
@@ -28,7 +27,10 @@
                   {% endfor %}
                 </select>
                 <div class="mt-2">
-                  <button class="btn btn-sm btn-primary" type="submit">Set slot</button>
+                  <button class="btn btn-sm btn-primary"
+                          type="submit"
+                          name="action"
+                          value="replace">Set slot</button>
                   {% if activities[index] %}
                     <button class="btn btn-sm btn-outline-secondary"
                             type="submit"
@@ -41,13 +43,17 @@
           </div>
         {% endfor %}
       </div>
-      {% if activities %}
+      {% if activities|select|list %}
         <div class="table-responsive mt-4">
           <table class="table pmt-compare-table">
             <thead>
               <tr>
                 <th>Metric</th>
-                {% for activity in activities %}<th>{{ activity.id }} · {{ activity.title }}</th>{% endfor %}
+                {% for activity in activities %}
+                  <th>
+                    {% if activity %}{{ activity.id }} · {{ activity.title }}{% endif %}
+                  </th>
+                {% endfor %}
               </tr>
             </thead>
             <tbody>
@@ -56,7 +62,7 @@
                 <tr>
                   <th>{{ label }}</th>
                   {% for activity in activities %}
-                    <td>{{ activity[field] if activity[field] is not none else '—' }}</td>
+                    <td>{{ activity[field] if activity and activity[field] is not none else '—' }}</td>
                   {% endfor %}
                 </tr>
               {% endfor %}

@@ -1,27 +1,44 @@
 from copy import deepcopy
 
 from app.pmt.domain import DomainValidationError, MaintenanceActivity
-from app.pmt.repositories import MaintenanceActivityRepository
+from app.pmt.repositories import FilterValue, MaintenanceActivityRepository
+
+
+def filter_values(value: FilterValue) -> list[str]:
+    values = [value] if isinstance(value, str) else value
+    return [item.strip().casefold() for item in values if item.strip()]
 
 
 class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
     def __init__(self, seed: list[MaintenanceActivity]):
         self._activities = {activity.id: deepcopy(activity) for activity in seed}
 
-    def list(self, **filters: str) -> list[MaintenanceActivity]:
+    def list(self, **filters: FilterValue) -> list[MaintenanceActivity]:
         activities = list(self._activities.values())
-        search = (filters.get("search") or "").strip().lower()
+
+        def text(name: str) -> str:
+            value = filters.get(name, "")
+            return value.strip().casefold() if isinstance(value, str) else ""
+
+        search = text("search")
         lifecycle = filters.get("lifecycle") or ""
         priority = filters.get("priority") or ""
         initiating_function = filters.get("initiating_function") or ""
         activity_status = filters.get("activity_status") or ""
         if search:
+            search_fields = filter_values(filters.get("search_fields", [])) or [
+                "id",
+                "title",
+                "description",
+            ]
             activities = [
                 a
                 for a in activities
-                if search in a.id.lower()
-                or search in a.title.lower()
-                or search in a.description.lower()
+                if any(
+                    search in getattr(a, name).casefold()
+                    for name in search_fields
+                    if name in {"id", "title", "description"}
+                )
             ]
         if lifecycle:
             activities = [a for a in activities if a.lifecycle == lifecycle]
@@ -37,16 +54,13 @@ class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
         exact_filters = {
             "id": lambda a: a.id,
             "title": lambda a: a.title,
-            "purpose1": lambda a: a.purpose_level_1,
-            "purpose2": lambda a: a.purpose_level_2,
-            "divisions": lambda a: ",".join(a.divisions_involved),
             "pmts": lambda a: ",".join(a.pmts_involved),
             "purchasing_function": lambda a: a.purchasing_function,
             "category_manager": lambda a: a.category_manager,
             "driver": lambda a: a.activity_driver,
         }
         for key, getter in exact_filters.items():
-            value = (filters.get(key) or "").strip().lower()
+            value = text(key)
             if value:
                 activities = [a for a in activities if value in getter(a).lower()]
 
@@ -58,13 +72,20 @@ class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
                 if any(product_numbers in value.lower() for value in a.affected_product_numbers)
             ]
 
-        functions = (filters.get("functions") or "").strip().lower()
-        if functions:
-            activities = [
-                a
-                for a in activities
-                if any(functions in value.lower() for value in a.functions_involved)
-            ]
+        selections = {
+            "functions": lambda a: a.functions_involved,
+            "divisions": lambda a: a.divisions_involved,
+            "purpose1": lambda a: [a.purpose_level_1],
+            "purpose2": lambda a: [a.purpose_level_2],
+        }
+        for key, getter in selections.items():
+            selected = set(filter_values(filters.get(key, [])))
+            if selected:
+                activities = [
+                    activity
+                    for activity in activities
+                    if selected.intersection(value.strip().casefold() for value in getter(activity))
+                ]
 
         return [deepcopy(a) for a in sorted(activities, key=lambda item: item.id)]
 
@@ -103,7 +124,7 @@ class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
             )
         del self._activities[activity_id]
 
-    def aggregations(self, **filters: str) -> dict[str, dict[str, int]]:
+    def aggregations(self, **filters: FilterValue) -> dict[str, dict[str, int]]:
         activities = self.list(**filters)
 
         def counts(field_name: str) -> dict[str, int]:

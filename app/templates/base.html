@@ -50,9 +50,6 @@
                       {% endif %}"
                href="{{ url_for('pmt.prioritization') }}">Prioritization</a>
           {% endif %}
-          <a class="app-sidebar__link" href="{{ url_for('pmt.where_used') }}">Where Used Analysis</a>
-          <a class="app-sidebar__link"
-             href="{{ url_for('pmt.analysis_progress') }}">Analysis in Progress</a>
         </nav>
         {% if config.APP_ENV == 'development' %}
           <div class="app-sidebar__development">
@@ -102,18 +99,81 @@
                 <div class="pmt-top-filter__heading">
                   <h2>Filters</h2>
                   <div class="pmt-top-filter__actions">
-                    <button class="btn btn-sm btn-outline-secondary"
-                            type="submit"
-                            name="clear_filters"
-                            value="1">Clear all</button>
                     <button class="btn btn-sm btn-primary"
                             type="submit"
                             name="apply_filters"
                             value="1">Apply filters</button>
+                    <button class="btn btn-sm btn-outline-secondary"
+                            type="submit"
+                            name="clear_filters"
+                            value="1">Clear all</button>
                   </div>
                 </div>
                 <div class="pmt-top-filter__grid">
-                  {% for name, label in [('search', 'Search ID, title or description'), ('title', 'Title'), ('id', 'Maintenance Activity ID'), ('product_numbers', 'Product numbers'), ('functions', 'Functions involved'), ('divisions', 'Divisions involved'), ('pmts', 'PMTs involved'), ('purpose1', 'Purpose Level 1'), ('purpose2', 'Purpose Level 2'), ('purchasing_function', 'Purchasing function'), ('category_manager', 'Category manager'), ('driver', 'Activity driver')] %}
+                  <div class="pmt-top-filter__field pmt-top-filter__field--search">
+                    <label for="filter-search">Search ID, title or description</label>
+                    <div class="pmt-search-control">
+                      <span class="visually-hidden" id="filter-search-fields-label">Search fields</span>
+                      <details class="pmt-checkbox-dropdown" data-multiselect>
+                        <summary class="form-select"
+                                 id="filter-search-fields-summary"
+                                 aria-labelledby="filter-search-fields-label filter-search-fields-summary"
+                                 data-placeholder="All fields">All fields</summary>
+                        <div class="pmt-checkbox-list">
+                          {% for value, label in [('id', 'ID'), ('title', 'Title'), ('description', 'Description')] %}
+                            <label>
+                              <input type="checkbox"
+                                     name="search_fields"
+                                     value="{{ value }}"
+                                     {% if value in filters.search_fields %}checked{% endif %}>
+                              {{ label }}
+                            </label>
+                          {% endfor %}
+                        </div>
+                      </details>
+                      <input class="form-control"
+                             id="filter-search"
+                             name="search"
+                             value="{{ filters.search }}">
+                    </div>
+                  </div>
+                  {% for name, label in [('functions', 'Functions involved'), ('divisions', 'Divisions involved')] %}
+                    <div class="pmt-top-filter__field">
+                      <span id="filter-{{ name }}-label">{{ label }}</span>
+                      <details class="pmt-checkbox-dropdown" data-multiselect>
+                        <summary class="form-select"
+                                 id="filter-{{ name }}-summary"
+                                 aria-labelledby="filter-{{ name }}-label filter-{{ name }}-summary"
+                                 data-placeholder="All {{ label|lower }}">
+                          All {{ label|lower }}
+                        </summary>
+                        <div class="pmt-checkbox-list">
+                          {% for option in filter_options[name] %}
+                            <label>
+                              <input type="checkbox"
+                                     name="{{ name }}"
+                                     value="{{ option }}"
+                                     {% if option in filters[name] %}checked{% endif %}>
+                              {{ 'None' if name == 'functions' and option == none_function_value else option }}
+                            </label>
+                          {% endfor %}
+                        </div>
+                      </details>
+                    </div>
+                  {% endfor %}
+                  {% for name, label in [('purpose1', 'Purpose Level 1'), ('purpose2', 'Purpose Level 2')] %}
+                    <div class="pmt-top-filter__field">
+                      <label for="filter-{{ name }}">{{ label }}</label>
+                      <select class="form-select" id="filter-{{ name }}" name="{{ name }}">
+                        <option value="">All</option>
+                        {% for option in filter_options[name] %}
+                          <option value="{{ option }}"
+                                  {% if option in filters[name] %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  {% endfor %}
+                  {% for name, label in [('product_numbers', 'Product numbers'), ('pmts', 'PMTs involved'), ('purchasing_function', 'Purchasing function'), ('category_manager', 'Category manager'), ('driver', 'Activity driver')] %}
                     <div class="pmt-top-filter__field">
                       <label for="filter-{{ name }}">{{ label }}</label>
                       <input class="form-control"
@@ -136,6 +196,46 @@
                   {% endfor %}
                 </div>
               </form>
+              <script id="portfolio-purpose-data" type="application/json">{{ filter_purposes|tojson }}</script>
+            </details>
+          {% elif request.endpoint in ['pmt.create_activity', 'pmt.edit_activity'] or (request.endpoint == 'pmt.mature' and activity) %}
+            <details class="pmt-top-filter" data-shared-filters>
+              <summary class="pmt-top-filter__trigger" title="Filters">
+                <img src="{{ url_for('static', filename='assets/icons/filter_outline.svg') }}"
+                     alt="">
+                <span>Filters</span>
+                <span class="pmt-top-filter__count" data-form-filter-count hidden></span>
+              </summary>
+              <div class="pmt-top-filter__panel">
+                <div class="pmt-top-filter__heading">
+                  <h2>Filters</h2>
+                  <div class="pmt-top-filter__actions">
+                    <button class="btn btn-sm btn-outline-secondary"
+                            type="button"
+                            data-clear-form-filters>Clear all</button>
+                    <button class="btn btn-sm btn-primary" type="button" data-close-form-filters>Done</button>
+                  </div>
+                </div>
+                <div class="pmt-top-filter__grid">
+                  <div class="pmt-top-filter__field">
+                    <label for="formGroupFilter">Section</label>
+                    <select id="formGroupFilter" class="form-select">
+                      <option value="">All sections</option>
+                      {% for group in ['Description', 'Resources', 'Time', 'Financials', 'Status'] %}
+                        <option>{{ group }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="pmt-top-filter__field">
+                    <label for="formRequirementFilter">Requirement</label>
+                    <select id="formRequirementFilter" class="form-select">
+                      <option value="">All fields</option>
+                      <option value="required">Required</option>
+                      <option value="optional">Optional</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </details>
           {% endif %}
           <div class="app-topbar__controls">

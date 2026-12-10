@@ -14,7 +14,7 @@ This document is the handover source for the rebuilt Product Maintenance Tool in
 
 - Read AGENTS.md and `.github/copilot-instructions.md` before PMT changes.
 - Preserve the Flask application factory and blueprints, shared errors, Vite, configuration, and Azure pipeline.
-- Use temporary in-memory server data plus browser localStorage for local activities and prototype requests; no SQLite, runtime Excel, or speculative database.
+- Use temporary in-memory server data plus browser localStorage for local activities; no SQLite, runtime Excel, or speculative database.
 - Update maintained documentation and `docs/project-files.md` for every maintained file change.
 - Follow `docs/style-guide.md` and the approved Grundfos palette/assets.
 
@@ -32,18 +32,18 @@ GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint 
 
 ## Functional parity matrix
 
-| Capability         | Legacy behavior                   | GF_PMTT behavior                                                       | Result                       | Evidence                                     |
-| ------------------ | --------------------------------- | ---------------------------------------------------------------------- | ---------------------------- | -------------------------------------------- |
-| Create MA          | IL1 creation                      | Server-validated IL1 form and in-memory repository                     | PARITY                       | app/pmt/routes.py, forms.py, services.py     |
-| Portfolio          | Table, filters, dashboards        | Table/filter/dashboard views with live repository aggregation          | PARITY                       | app/templates/pmt/portfolio.html             |
-| MA detail/edit     | Read/edit based on role           | Read detail plus PMT Member/Admin edit                                 | PARITY                       | activity_detail.html, activity_form.html     |
-| Lifecycle          | Sequential IL1-IL5                | Sequential backend transitions and history                             | PARITY                       | domain.py, services.py                       |
-| Priority           | Backlog/Prioritized/Rejected      | Admin decisions and history; IL2-to-IL3 promotion is a separate action | IMPROVED                     | prioritization.html, priority_decision route |
-| Comparison         | Two slots and independent removal | Session-bound slots with first-free/add and independent replace/remove | PARITY                       | compare.html, compare route                  |
-| Rejection/deletion | Admin rejected deletion           | Admin-only in-process delete with reset on restart                     | PARITY                       | delete route and repository                  |
-| Real persistence   | Legacy SQLite prototype           | Explicitly deferred to operational database decision                   | DEFERRED_EXTERNAL_DEPENDENCY | docs/pmt.md                                  |
-| Entra production   | Legacy untrusted demo role        | Template Entra remains optional; PMT Development role is separate      | DEFERRED_EXTERNAL_DEPENDENCY | app/plugins boundary                         |
-| Real attachments   | Legacy metadata placeholder       | Metadata placeholder only                                              | DEFERRED_EXTERNAL_DEPENDENCY | Request scope                                |
+| Capability         | Legacy behavior                   | GF_PMTT behavior                                                                        | Result                       | Evidence                                     |
+| ------------------ | --------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------- |
+| Create MA          | IL1 creation                      | Server-validated IL1 form and in-memory repository                                      | PARITY                       | app/pmt/routes.py, forms.py, services.py     |
+| Portfolio          | Table, filters, dashboards        | Table/filter/dashboard views with repository aggregation; financial chart is simplified | PARTIAL                      | app/templates/pmt/portfolio.html             |
+| MA detail/edit     | Read/edit based on role           | Read detail plus PMT Member/Admin edit                                                  | PARITY                       | activity_detail.html, activity_form.html     |
+| Lifecycle          | Sequential IL1-IL5                | Sequential backend transitions and history                                              | PARITY                       | domain.py, services.py                       |
+| Priority           | Backlog/Prioritized/Rejected      | Admin decisions and history; IL2-to-IL3 promotion is a separate action                  | IMPROVED                     | prioritization.html, priority_decision route |
+| Comparison         | Two slots and independent removal | Session-bound slots with first-free/add and independent replace/remove                  | PARITY                       | compare.html, compare route                  |
+| Rejection/deletion | Admin rejected deletion           | Admin-only in-process delete with reset on restart                                      | PARITY                       | delete route and repository                  |
+| Real persistence   | Legacy SQLite prototype           | Explicitly deferred to operational database decision                                    | DEFERRED_EXTERNAL_DEPENDENCY | docs/pmt.md                                  |
+| Entra production   | Legacy untrusted demo role        | Template Entra remains optional; PMT Development role is separate                       | DEFERRED_EXTERNAL_DEPENDENCY | app/plugins boundary                         |
+| Attachments        | Legacy metadata placeholder       | Temporary in-process upload/download; durable storage remains deferred                  | PARTIAL                      | app/pmt/routes.py, services.py               |
 
 ## Tests
 
@@ -70,6 +70,71 @@ No SQLite, runtime Excel, operational localStorage persistence, Azure SQL, produ
 - Joint review: routes, forms, PMT context, repository contract.
 
 ## Work log
+
+### 2026-12-10 — Editable maturity fixtures and readiness
+
+- Enabled temporary, version-checked maturity edits for Development legacy fixtures, without modifying original legacy files or enabling legacy deletion. Admins can prioritize these fixtures in Development; other legacy routes retain their existing restrictions.
+- Added non-persisting server-side readiness checks, individual missing-field highlights, and a Mature Activity button enabled only when the same transition checks pass. Historical purpose pairs remain unchanged unless the user selects a valid current pair.
+
+### 2026-12-10 — Sticky top ribbon
+
+- Kept the shared top ribbon visible during page scrolling, including role switching and the filters available on each page.
+
+### 2026-12-10 — Inline maturity workflow
+
+- Reused the create/edit activity fields and top-bar filters on Mature Activity, with a responsive phase display and next-stage readiness feedback. Required markers use the target phase; update locks use the current phase.
+- Added version-checked atomic save-and-advance using the existing domain rules, permission checks, and field locks. Legacy records remain read-only; complex IL2-to-IL3 progression still requires Admin prioritization and promotion. Failed advances do not persist submitted changes.
+- Rechecked the supplied workbook's phase matrix as read-only reference. Conditional and TBD rows remain subject to the existing documented business decisions; no runtime workbook dependency was added.
+
+### 2026-12-10 — Portfolio activity overlay
+
+- Portfolio rows open a native, scrollable activity dialog containing lifecycle stages, attributes, histories, and available actions. The direct detail page remains the no-JavaScript and modified-click fallback; the lifecycle pie icon was removed.
+
+### 2026-12-10 — Portfolio table rows
+
+- Replaced the Actions column with Phase, extended each activity's detail link across its row, and added theme-aware hover and keyboard-focus highlighting.
+
+### 2026-12-10 — Filter Enter action
+
+- Made Apply filters the default submit action so Enter applies the current portfolio or prioritization filters rather than clearing them.
+
+### 2026-12-10 — Integrated search control
+
+- Combined the portfolio and prioritization search-field selector with the search input, retaining the existing multiselect and filtering behavior.
+
+### 2026-12-10 — Portfolio filter options
+
+- Replaced separate title and ID inputs with search scoped to selectable ID, title, and description fields. No selection searches all three.
+- Functions and divisions now offer multiselects; purpose levels use linked single selects. Historical repository values remain available. Shared filters persist across the portfolio table, dashboard, and prioritization queue, with OR within multiselects and AND across filters.
+
+### 2026-12-10 — Activity entry controls
+
+- Create uses the signed-in Entra name as initiator and initial driver, with an explicit Development fallback when Entra is disabled. Initiator is preserved on edit; driver remains editable afterwards. Entra browser restoration requires the current identity and rejects other initiator names.
+- Functions and divisions use matching checkbox multiselects; the displayed None option retains its historical stored value. Divisions offer CBS, DBS, IND, WU, and Service while retaining historical selections.
+- Attachments support a single upload up to 5 MB, temporary in-process bytes, safe downloads, and replacement. They are lost on restart or across workers; restored local records do not claim a lost temporary file. No durable attachment store or production document access-control model is provided.
+
+### 2026-12-10 — Required field markers
+
+- Styled activity form required-field asterisks with the Grundfos signal-red token in light and dark themes.
+
+### 2026-12-10 — Activity form section headings
+
+- Aligned semantic section legends within the create and edit form boxes while preserving fieldset grouping.
+
+### 2026-12-10 — Activity form filter panel
+
+- Moved the create and edit form filters into a top-bar panel matching the portfolio filter. The Section and Requirement controls filter fields immediately, with Clear all, Done, and an active-filter count; form values remain unchanged.
+
+### 2026-12-10 — Removed self-service pages
+
+- Removed the Where Used Analysis and Analysis in Progress pages, routes, navigation, and browser behavior. Existing browser-stored requests are not deleted.
+- Historical entries below describe prior behavior and do not indicate that these pages remain available.
+
+### 2026-12-10 — Legacy workflow comparison
+
+- Summary: Compared the legacy workflows with the Flask PMT. Where Used now accepts all IL1 phases and replaces repeated requests; successful requests are restored from browser storage. Comparison slots retain their positions when independently removed. Restored local activities refresh the page, deleted activities are removed from local browser storage, and the financial view supports ordered cumulative or period totals and reports exclusions.
+- Security: Dashboard labels are rendered as text, and failed Where Used submissions are not persisted.
+- Remaining limitations: Activity edits and lifecycle decisions are not guaranteed to survive a Flask restart. Financial lifecycle stacks, other costs, and duplicate warnings remain unavailable. This is not a claim of full legacy parity.
 
 ### 2026-12-09 — PMT rebuild implementation
 
@@ -192,7 +257,7 @@ No SQLite, runtime Excel, operational localStorage persistence, Azure SQL, produ
 
 ## Development data behavior
 
-Local Maintenance Activities and prototype analysis requests are persisted in browser localStorage. The Flask process also holds deterministic seed and synchronized local records temporarily. Browser data is restored after Flask restart through the local-activity sync endpoint; clearing browser storage removes local records.
+Local Maintenance Activities are persisted in browser localStorage. The Flask process also holds deterministic seed and synchronized local records temporarily. Browser data is restored after Flask restart through the local-activity sync endpoint; clearing browser storage removes local records.
 
 ## Lifecycle rules
 

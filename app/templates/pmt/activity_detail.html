@@ -14,8 +14,11 @@
         <div class="detail-actions">
           {% if pmt_role != 'User' and not activity.is_legacy %}
             <a class="btn btn-primary"
-               href="{{ url_for('pmt.edit_activity', activity_id=activity.id) }}">Edit / enrich</a><a class="btn btn-outline-primary"
-   href="{{ url_for('pmt.mature', id=activity.id) }}">Open Mature Activity</a>
+               href="{{ url_for('pmt.edit_activity', activity_id=activity.id) }}">Edit / enrich</a>
+          {% endif %}
+          {% if pmt_role != 'User' and (not activity.is_legacy or config.APP_ENV == 'development') %}
+            <a class="btn btn-outline-primary"
+               href="{{ url_for('pmt.mature', id=activity.id) }}">Open Mature Activity</a>
           {% endif %}
           {% if pmt_role == 'Admin' and activity.lifecycle == 'IL2' and not activity.is_legacy %}
             <a class="btn btn-outline-primary"
@@ -45,6 +48,16 @@
                 <dd>
                   {% if activity.functional_tool_link %}
                     <a href="{{ activity.functional_tool_link }}">{{ activity.functional_tool_link }}</a>
+                  {% else %}
+                    Not provided
+                  {% endif %}
+                </dd>
+                <dt>Attachment</dt>
+                <dd>
+                  {% if attachment_available %}
+                    <a href="{{ url_for('pmt.download_attachment', activity_id=activity.id) }}">{{ activity.attachments[0].name }}</a>
+                  {% elif activity.attachments %}
+                    {{ activity.attachments[0].name }} (file unavailable)
                   {% else %}
                     Not provided
                   {% endif %}
@@ -158,12 +171,7 @@
         <div class="col-lg-4">
           <aside class="pmt-status-panel">
             <h2>Lifecycle</h2>
-            <p>
-              <img class="maturity-icon"
-                   src="{{ url_for('static', filename='assets/icons/status-' ~ {'IL1.1':'020','IL1.2':'020','IL1.3':'020','IL2':'040','IL3':'060','IL4':'080','IL5':'100'}[activity.lifecycle] ~ '_outline.svg') }}"
-                   alt="">
-              {{ activity.lifecycle }}
-            </p>
+            <p>{{ activity.lifecycle }}</p>
             <h3>Prioritization</h3>
             <p>{{ activity.prioritization_status or 'Backlog' }}</p>
             {% if pmt_role == 'PMT Member' and activity.prioritization_status != 'Prioritized' %}

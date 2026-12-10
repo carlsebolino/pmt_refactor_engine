@@ -1,0 +1,95 @@
+<article class="pmt-activity-overlay">
+  <h2>{{ activity.id }} · {{ activity.title }}</h2>
+  {% if activity.description %}<p>{{ activity.description }}</p>{% endif %}
+  <div class="pmt-overlay-stages" aria-label="Lifecycle stages">
+    {% for stage in stages %}
+      <span class="pmt-overlay-stage
+                   {% if stage == activity.lifecycle %}is-current{% endif %}"
+            {% if stage == activity.lifecycle %}aria-current="step"{% endif %}>{{ stage }}</span>
+    {% endfor %}
+  </div>
+  {% set fields = [('Title', 'title'), ('Description', 'description'), ('Complexity', 'complexity'), ('Purpose Level 1', 'purpose_level_1'), ('Purpose Level 2', 'purpose_level_2'), ('Scope', 'scope'), ('Affected product numbers', 'affected_product_numbers'), ('Link to functional tool', 'functional_tool_link'), ('Activity initiator', 'activity_initiator'), ('Initiating function', 'initiating_function'), ('Activity driver', 'activity_driver'), ('Functions involved', 'functions_involved'), ('People informed', 'people_informed'), ('Divisions involved', 'divisions_involved'), ('PMTs involved', 'pmts_involved'), ('Product lines involved', 'product_lines_involved'), ('Plants involved', 'plants_involved'), ('CAPEX owner', 'capex_owner'), ('Functional roles', 'people_and_roles'), ('Resources', 'resources'), ('Requested start date', 'requested_start_date'), ('Requested completion date', 'requested_completion_date'), ('Planned start date', 'planned_start_date'), ('Planned completion date', 'planned_completion_date'), ('Financial impact date', 'financial_impact_date'), ('Revenue impacted', 'revenue_impacted'), ('PCTM impacted', 'pctm_impacted'), ('Estimated saving (runrate)', 'estimated_saving_runrate'), ('CAPEX', 'capex'), ('OPEX', 'opex'), ('Cost of Hours', 'cost_of_hours'), ('PMT priority', 'prioritization_status'), ('Next PMT review', 'next_pmt_review'), ('Activity status', 'activity_status'), ('Status comments', 'status_comments'), ('Finance approval', 'finance_approval'), ('Purchasing function', 'purchasing_function'), ('Category manager', 'category_manager'), ('Created at', 'created_at'), ('Created by', 'created_by'), ('Updated at', 'updated_at'), ('Updated by', 'updated_by'), ('Version', 'version')] %}
+  <dl class="pmt-overlay-fields">
+    {% for label, field in fields %}
+      {% set value = activity[field] %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>
+          {% if value is none or value == '' or value == [] %}
+            Not provided
+          {% elif value is sequence and value is not string %}
+            {{ value|join(", ") }}
+          {% else %}
+            {{ value }}
+          {% endif %}
+        </dd>
+      </div>
+    {% endfor %}
+    <div>
+      <dt>MPI relevance</dt>
+      <dd>
+        {{ 'Not provided' if activity.mpi_relevance is none else 'Yes' if activity.mpi_relevance else 'No' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Legacy activity</dt>
+      <dd>
+        {{ 'Yes' if activity.is_legacy else 'No' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Attachment</dt>
+      <dd>
+        {% if attachment_available %}
+          <a href="{{ url_for('pmt.download_attachment', activity_id=activity.id) }}">{{ activity.attachments[0].name }}</a>
+        {% elif activity.attachments %}
+          {{ activity.attachments[0].name }} (file unavailable)
+        {% else %}
+          Not provided
+        {% endif %}
+      </dd>
+    </div>
+  </dl>
+  <details class="pmt-overlay-history">
+    <summary>Lifecycle history</summary>
+    {% if activity.lifecycle_history %}
+      <ul>
+        {% for item in activity.lifecycle_history %}
+          <li>
+            {{ item.from_lifecycle or 'Start' }} → {{ item.to_lifecycle }} · {{ item.actor_role }} · {{ item.timestamp }}
+            {% if item.comment %}· {{ item.comment }}{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No lifecycle history</p>
+    {% endif %}
+  </details>
+  <details class="pmt-overlay-history">
+    <summary>Prioritization history</summary>
+    {% if activity.prioritization_history %}
+      <ul>
+        {% for item in activity.prioritization_history %}
+          <li>
+            {{ item.status }} · {{ item.actor_role }} · {{ item.timestamp }}
+            {% if item.comment %}· {{ item.comment }}{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No prioritization decisions</p>
+    {% endif %}
+  </details>
+  <div class="pmt-overlay-actions">
+    {% if pmt_role != 'User' and not activity.is_legacy %}
+      <a class="btn btn-primary"
+         href="{{ url_for('pmt.edit_activity', activity_id=activity.id) }}">Edit / enrich</a>
+    {% endif %}
+    {% if pmt_role != 'User' and (not activity.is_legacy or config.APP_ENV == 'development') %}
+      <a class="btn btn-outline-primary"
+         href="{{ url_for('pmt.mature', id=activity.id) }}">Open Mature Activity</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary"
+       href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">Open full details</a>
+  </div>
+</article>

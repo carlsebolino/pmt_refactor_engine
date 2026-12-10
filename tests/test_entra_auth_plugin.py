@@ -1,4 +1,6 @@
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 
 import pytest
 from flask import redirect
@@ -198,6 +200,47 @@ def test_sidebar_escapes_identity_and_falls_back_to_preferred_username():
     page = client.get("/pmt/")
     assert b"&lt;Example User&gt;" in page.data
     assert b"preferred@example.com" in page.data
+
+
+def test_pmt_create_uses_authenticated_entra_identity():
+    app = create_app(EntraTestConfig)
+    app.extensions["entra_user_store"].save(
+        EntraUser(id="user-123", full_name="Example User", email="user@example.com")
+    )
+    client = app.test_client()
+    data = {
+        "title": "Entra activity",
+        "description": "Test description",
+        "complexity": "Simple",
+        "purpose1": "Quality",
+        "purpose2": "Quality improvement",
+        "function": "PD",
+        "scope": "Test scope",
+        "requestedDate": "2027-01-01",
+        "initiator": "Impersonated User",
+        "driver": "Impersonated User",
+    }
+    assert client.post("/pmt/activities/create", data=data).status_code == 422
+    with client.session_transaction() as browser_session:
+        browser_session["_user_id"] = "user-123"
+        browser_session["_fresh"] = True
+    page = client.get("/pmt/activities/create")
+    assert page.data.count(b'value="Example User"') >= 2
+    data["businessCase"] = (BytesIO(b"private content"), "file.txt")
+    assert client.post("/pmt/activities/create", data=data).status_code == 302
+    activity = app.extensions["pmt_service"].list(title="Entra activity")[0]
+    assert activity.activity_initiator == activity.activity_driver == "Example User"
+    attachment_url = f"/pmt/activities/{activity.id}/attachment"
+    assert client.get(attachment_url).data == b"private content"
+    assert app.test_client().get(attachment_url).status_code == 401
+    restored = asdict(activity)
+    restored["id"] = "MA-FORGED"
+    restored["activity_initiator"] = "Impersonated User"
+    sync_url = "/pmt/api/local-activities"
+    assert app.test_client().post(sync_url, json={"activities": [restored]}).status_code == 401
+    response = client.post(sync_url, json={"activities": [restored]})
+    assert response.get_json()["created"] == []
+    assert app.extensions["pmt_service"].get("MA-FORGED") is None
 
 
 def test_anonymous_identity_endpoint_returns_json_401():

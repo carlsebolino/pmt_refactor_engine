@@ -51,6 +51,7 @@ INITIATING_FUNCTIONS = (
     "Ops strategy",
     "Other",
 )
+NONE_FUNCTION = "None(FYI)"
 FUNCTIONS_INVOLVED = (
     "PD",
     "S&M",
@@ -60,7 +61,7 @@ FUNCTIONS_INVOLVED = (
     "Supplier quality",
     "Service",
     "Other",
-    "None(FYI)",
+    NONE_FUNCTION,
 )
 FIELD_LOCK_PHASES = {
     "initiating_function": "IL1.2",
@@ -217,7 +218,7 @@ def validate_il11(ma: MaintenanceActivity) -> dict[str, str]:
         value = getattr(ma, field_name)
         if value is None or (isinstance(value, str) and not value.strip()) or value == []:
             errors[field_name] = f"{label} is required."
-    if not valid_purpose(ma.purpose_level_1, ma.purpose_level_2):
+    if not ma.is_legacy and not valid_purpose(ma.purpose_level_1, ma.purpose_level_2):
         errors["purpose_level_2"] = "Purpose Level 2 must belong to Purpose Level 1."
     if ma.complexity not in COMPLEXITIES:
         errors["complexity"] = "Select Simple or Complex."
@@ -252,12 +253,11 @@ def validate_for_transition(ma: MaintenanceActivity, target: str) -> dict[str, s
     if ma.complexity == "Complex" and not ma.attachments:
         errors["attachments"] = "An attachment is required for Complex activities after IL1.1."
 
-    if (
-        target in {"IL1.2", "IL1.3", "IL2", "IL3", "IL4", "IL5"}
-        and ma.complexity == "Complex"
-        and (ma.pctm_impacted is None or ma.revenue_impacted is None)
-    ):
-        errors["impact"] = "Revenue and PCTM are required for Complex activities at IL1.2."
+    if ma.complexity == "Complex":
+        if ma.revenue_impacted is None:
+            errors["revenue_impacted"] = "Revenue is required for Complex activities at IL1.2."
+        if ma.pctm_impacted is None:
+            errors["pctm_impacted"] = "PCTM is required for Complex activities at IL1.2."
 
     if target in {"IL2", "IL3", "IL4", "IL5"}:
         if ma.capex is not None and ma.capex != 0 and not ma.capex_owner:

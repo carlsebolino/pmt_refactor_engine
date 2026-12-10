@@ -114,8 +114,15 @@ Borders are structural, not decorative.
 The PMT area uses a 244-pixel left sidebar, compact 72-pixel top bar, Dark Blue/Navy surfaces,
 restrained panels, and neutral structural borders. The sidebar uses the approved blue logo in light
 mode and white logo in dark mode. Theme control is icon-only and uses the approved moon and sun
-assets. Development role switching and the shared portfolio/prioritization filter panel appear in
-the top bar; temporary data is disclosed beneath it.
+assets. Development role switching and the portfolio, prioritization, and activity form filter
+panels appear in the top bar, which remains visible while scrolling on all pages; temporary data is
+disclosed beneath it.
+
+Activity form section legends sit inside the padded section borders, aligned with the fields below.
+Required-field asterisks use the Grundfos signal-red token in both themes.
+Functions and divisions use checkbox multiselects with the same trigger styling as other form selects.
+Portfolio and prioritization filters reuse these multiselects and the create form's linked purpose selectors.
+The search filter combines its field selector and text input into one compact control, with a neutral selector segment.
 
 The sidebar identity area shows the authenticated Entra user's name and available email or preferred
 username, and otherwise shows the signed-out state. Long identity values wrap within the sidebar.
@@ -123,6 +130,16 @@ username, and otherwise shows the signed-out state. Long identity values wrap wi
 At narrow widths, navigation moves above the workspace and wraps to remain accessible. Portfolio
 status text uses theme-specific green, orange, and red shades for on-track, challenged, and decision
 required, while not-started text uses the default color.
+
+Portfolio rows use a white surface in light mode, highlight in Ice Grey on hover or keyboard focus,
+and link across the full row. Dark mode retains dark surfaces with a Dark Blue hover and focus state.
+The Phase column uses a compact Mist Blue badge.
+The portfolio activity overlay uses a compact, scrollable detail list and text-based lifecycle
+stages, with a neutral border and a close control visible while scrolling.
+
+Mature Activity shows labelled lifecycle stages and groups the existing form sections in a compact
+responsive grid. Its top-bar field filters match Create Activity, and missing or invalid fields use
+functional red control borders alongside a textual readiness summary.
 
 ## Related guides
 
