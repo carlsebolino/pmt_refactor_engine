@@ -30,7 +30,8 @@ The sidebar shows the authenticated user's name and email from the existing iden
 email is unavailable, it displays the preferred username when present; that value is not necessarily
 an email address. When Entra is disabled or the visitor is signed out, the sidebar says **Not signed
 in**; an enabled plugin also offers a sign-in link. Displaying this identity does not protect PMT
-routes or map Entra roles to PMT's separate development roles.
+routes or map Entra roles to PMT roles. Outside Development, PMT temporarily grants every visitor
+Admin access independently of Entra sign-in; restrict deployed access externally until this is replaced.
 
 Permission checks are a separate explicit switch. A route without `@permission_required` is
 unaffected. A decorated route fails closed with HTTP 403 while

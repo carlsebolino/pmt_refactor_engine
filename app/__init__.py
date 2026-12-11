@@ -36,15 +36,9 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     @app.context_processor
     def pmt_navigation_context():
-        from flask import session
-
         from app.pmt.permissions import ROLES
+        from app.pmt.routes import current_role
 
-        role = session.get("pmt_role", "User")
-        if app.config.get("APP_ENV") != "development":
-            role = "User"
-        if role not in ROLES:
-            role = "User"
-        return {"pmt_role": role, "pmt_roles": ROLES}
+        return {"pmt_role": current_role(), "pmt_roles": ROLES}
 
     return app

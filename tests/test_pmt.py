@@ -591,7 +591,7 @@ def test_admin_role_workflow(client):
     assert client.get("/pmt/activities/MA-100002").data
 
 
-def test_production_role_switch_fails_closed():
+def test_production_defaults_to_admin_but_disables_role_switching():
     from config import Config
 
     class ProductionConfig(Config):
@@ -603,6 +603,15 @@ def test_production_role_switch_fails_closed():
 
     production_app = create_app(ProductionConfig)
     client = production_app.test_client()
+    with client.session_transaction() as state:
+        state["pmt_role"] = "User"
+    page = client.get("/pmt/")
+    assert page.status_code == 200
+    assert b"Prioritization" in page.data
+    assert b"Experience as" not in page.data
+    assert client.get("/pmt/prioritization").status_code == 200
+    assert client.get("/pmt/compare").status_code == 200
+    assert client.get("/pmt/mature").status_code == 200
     assert client.post("/pmt/role", data={"role": "Admin"}).status_code == 403
 
 

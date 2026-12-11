@@ -14,7 +14,11 @@ Only `APP_ENV=development` exposes the role selector:
 - PMT Member: all User capabilities, edit/enrich, and mature IL1-IL5 except IL2 to IL3 approval.
 - Admin: PMT Member capabilities plus prioritization, reject/backlog decisions, deletion of rejected activities, promotion, and comparison.
 
-Outside Development, role switching is forbidden and routes fail closed. Entra role mapping is future work and is not configured by this rebuild.
+Outside Development, all visitors temporarily receive the Admin role, including anonymous
+visitors. Role switching remains disabled, and Entra roles are not mapped to PMT roles. Restrict
+access to deployed environments externally until proper authorization replaces this temporary
+default. Existing sign-in requirements for creating activities and read-only restrictions on
+legacy fixtures still apply.
 
 ## Main routes
 
