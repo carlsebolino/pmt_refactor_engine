@@ -32,10 +32,12 @@ Outside Development, role switching is forbidden and routes fail closed. Entra r
 
 ## Shared filters
 
-The top-bar filter panel is available in the portfolio and prioritization queue. Applying filters
-stores them in the current signed Flask session, so they remain in effect when moving between
+The top-bar filter panel is available in the portfolio and prioritization queue.
+The top-bar filter button is centred in the banner. Filters apply as soon as a selection changes
+(text fields apply shortly after typing stops), and fields with an active filter are highlighted in
+dark Grundfos blue, and the active-filter count on the button is a red circle. Filters are stored in the current signed Flask session, so they remain in effect when moving between
 these views or between the portfolio table and dashboards. Clear all removes the shared filters.
-Pressing Enter in a filter text field applies the current selections, just like Apply filters.
+Pressing Enter in a filter text field also applies the current selections.
 The prioritization queue additionally shows only IL2 activities; a conflicting lifecycle filter
 therefore produces an empty queue. Dashboard counts use the same filtered activities.
 

@@ -25,6 +25,7 @@ class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
         priority = filters.get("priority") or ""
         initiating_function = filters.get("initiating_function") or ""
         activity_status = filters.get("activity_status") or ""
+        complexity = filters.get("complexity") or ""
         if search:
             search_fields = filter_values(filters.get("search_fields", [])) or [
                 "id",
@@ -50,11 +51,12 @@ class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
             activities = [a for a in activities if a.initiating_function == initiating_function]
         if activity_status:
             activities = [a for a in activities if a.activity_status == activity_status]
+        if complexity:
+            activities = [a for a in activities if a.complexity == complexity]
 
         exact_filters = {
             "id": lambda a: a.id,
             "title": lambda a: a.title,
-            "pmts": lambda a: ",".join(a.pmts_involved),
             "purchasing_function": lambda a: a.purchasing_function,
             "category_manager": lambda a: a.category_manager,
             "driver": lambda a: a.activity_driver,
@@ -75,6 +77,8 @@ class InMemoryMaintenanceActivityRepository(MaintenanceActivityRepository):
         selections = {
             "functions": lambda a: a.functions_involved,
             "divisions": lambda a: a.divisions_involved,
+            "pmts": lambda a: a.pmts_involved,
+            "product_lines": lambda a: a.product_lines_involved,
             "purpose1": lambda a: [a.purpose_level_1],
             "purpose2": lambda a: [a.purpose_level_2],
         }

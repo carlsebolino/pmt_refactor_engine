@@ -771,7 +771,7 @@ def test_portfolio_multiselect_filters_persist_across_views(client, app):
         ("divisions", "DBS"),
         ("divisions", "CBS"),
         ("purpose1", "Quality"),
-        ("purpose2", "Customer Q"),
+        ("purpose2", "Quality Red Alert"),
     ]
     response = client.get("/pmt/portfolio", query_string=filters)
     assert response.status_code == 200
@@ -790,11 +790,11 @@ def test_portfolio_multiselect_filters_persist_across_views(client, app):
         response.get_data(as_text=True),
         re.DOTALL,
     )
-    assert b"Customer Q" in response.data
+    assert b"Quality Red Alert" in response.data
     with client.session_transaction() as state:
         assert state["pmt_filters"]["functions"] == ["PD", "Service"]
         assert state["pmt_filters"]["divisions"] == ["DBS", "CBS"]
-        assert state["pmt_filters"]["purpose2"] == ["Customer Q"]
+        assert state["pmt_filters"]["purpose2"] == ["Quality Red Alert"]
     dashboard = client.get("/pmt/portfolio?view=dashboard")
     assert b"1 activities in the current result set" in dashboard.data
     priority = client.get("/pmt/prioritization")
@@ -806,7 +806,7 @@ def test_portfolio_multiselect_filters_persist_across_views(client, app):
         functions=["PD", "Service"],
         divisions=["DBS", "CBS"],
         purpose1=["Quality"],
-        purpose2=["Customer Q"],
+        purpose2=["Quality Red Alert"],
     )["lifecycle"] == {"IL2": 1}
     client.get("/pmt/portfolio?clear_filters=1")
     with client.session_transaction() as state:

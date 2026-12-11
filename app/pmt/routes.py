@@ -24,6 +24,8 @@ from app.pmt.domain import (
     LIFECYCLE_NAMES,
     LIFECYCLES,
     NONE_FUNCTION,
+    PMTS_INVOLVED,
+    PRODUCT_LINES_INVOLVED,
     PURPOSE_HIERARCHY,
     DomainValidationError,
     MaintenanceActivity,
@@ -38,15 +40,23 @@ FILTER_FIELDS = (
     "search",
     "lifecycle",
     "priority",
+    "complexity",
     "initiating_function",
     "activity_status",
     "product_numbers",
-    "pmts",
     "purchasing_function",
     "category_manager",
     "driver",
 )
-MULTI_FILTER_FIELDS = ("search_fields", "functions", "divisions", "purpose1", "purpose2")
+MULTI_FILTER_FIELDS = (
+    "search_fields",
+    "functions",
+    "divisions",
+    "pmts",
+    "product_lines",
+    "purpose1",
+    "purpose2",
+)
 SEARCH_FIELDS = ("id", "title", "description")
 
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
@@ -98,6 +108,8 @@ def portfolio_filter_options(filters):
     values = {
         "functions": set(FUNCTIONS_INVOLVED),
         "divisions": {"CBS", "DBS", "IND", "WU", "Service"},
+        "pmts": set(PMTS_INVOLVED),
+        "product_lines": set(PRODUCT_LINES_INVOLVED),
         "purpose1": set(PURPOSE_HIERARCHY),
         "purpose2": {item for choices in PURPOSE_HIERARCHY.values() for item in choices},
     }
@@ -105,6 +117,8 @@ def portfolio_filter_options(filters):
     for activity in activities:
         values["functions"].update(activity.functions_involved)
         values["divisions"].update(activity.divisions_involved)
+        values["pmts"].update(activity.pmts_involved)
+        values["product_lines"].update(activity.product_lines_involved)
         if activity.purpose_level_1:
             values["purpose1"].add(activity.purpose_level_1)
             if activity.purpose_level_2:
@@ -226,6 +240,8 @@ def create_activity():
                 complexes=COMPLEXITIES,
                 functions=INITIATING_FUNCTIONS,
                 involved_functions=FUNCTIONS_INVOLVED,
+                involved_pmts=PMTS_INVOLVED,
+                involved_product_lines=PRODUCT_LINES_INVOLVED,
             ), 422
     return render_template(
         "pmt/activity_form.html",
@@ -236,6 +252,8 @@ def create_activity():
         complexes=COMPLEXITIES,
         functions=INITIATING_FUNCTIONS,
         involved_functions=FUNCTIONS_INVOLVED,
+        involved_pmts=PMTS_INVOLVED,
+        involved_product_lines=PRODUCT_LINES_INVOLVED,
     )
 
 
@@ -339,6 +357,8 @@ def edit_activity(activity_id):
                 complexes=COMPLEXITIES,
                 functions=INITIATING_FUNCTIONS,
                 involved_functions=FUNCTIONS_INVOLVED,
+                involved_pmts=PMTS_INVOLVED,
+                involved_product_lines=PRODUCT_LINES_INVOLVED,
             ), 422
     return render_template(
         "pmt/activity_form.html",
@@ -348,7 +368,19 @@ def edit_activity(activity_id):
         complexes=COMPLEXITIES,
         functions=INITIATING_FUNCTIONS,
         involved_functions=FUNCTIONS_INVOLVED,
+        involved_pmts=PMTS_INVOLVED,
+        involved_product_lines=PRODUCT_LINES_INVOLVED,
     )
+
+
+@bp.get("/mature/search")
+@json_errors
+def mature_search():
+    if current_role() == "User":
+        abort(403, description="The User role cannot mature Maintenance Activities.")
+    query = request.args.get("q", "").strip()
+    matches = pmt_service().list(search=query, search_fields=["id"]) if query else []
+    return jsonify([{"id": item.id, "title": item.title} for item in matches[:20]])
 
 
 @bp.route("/mature", methods=["GET", "POST"])
@@ -436,6 +468,8 @@ def mature():
         complexes=COMPLEXITIES,
         functions=INITIATING_FUNCTIONS,
         involved_functions=FUNCTIONS_INVOLVED,
+        involved_pmts=PMTS_INVOLVED,
+        involved_product_lines=PRODUCT_LINES_INVOLVED,
     ), 422 if errors else 200
 
 

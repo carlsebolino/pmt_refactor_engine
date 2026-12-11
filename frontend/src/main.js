@@ -601,3 +601,140 @@ document.querySelectorAll("[data-multiselect]").forEach((dropdown) => {
   dropdown.addEventListener("change", update);
   update();
 });
+
+document.querySelectorAll("[data-id-search]").forEach((control) => {
+  const input = control.querySelector("input");
+  const list = control.querySelector("[role='listbox']");
+  let timer;
+  let active = -1;
+  let request = 0;
+
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    active = -1;
+  };
+  const open = (id) => {
+    const url = new URL(control.dataset.openUrl, window.location.href);
+    url.searchParams.set("id", id);
+    window.location.href = url.href;
+  };
+  const highlight = (index) => {
+    const items = [...list.querySelectorAll("[data-id]")];
+    active = items.length ? (index + items.length) % items.length : -1;
+    items.forEach((item, i) => item.setAttribute("aria-selected", String(i === active)));
+    items[active]?.scrollIntoView({ block: "nearest" });
+  };
+  const render = (matches) => {
+    list.replaceChildren();
+    if (!matches.length) {
+      const empty = document.createElement("li");
+      empty.className = "pmt-id-search__empty";
+      empty.textContent = "No matching activities";
+      list.append(empty);
+    }
+    matches.forEach((match) => {
+      const item = document.createElement("li");
+      item.setAttribute("role", "option");
+      item.dataset.id = match.id;
+      item.textContent = match.id;
+      const title = document.createElement("small");
+      title.textContent = match.title;
+      item.append(title);
+      list.append(item);
+    });
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    active = -1;
+  };
+  const search = async () => {
+    const query = input.value.trim();
+    if (!query) return close();
+    const current = ++request;
+    try {
+      const url = new URL(control.dataset.searchUrl, window.location.href);
+      url.searchParams.set("q", query);
+      const response = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!response.ok || current !== request) return;
+      render(await response.json());
+    } catch {
+      close();
+    }
+  };
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(search, 200);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      highlight(active + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      highlight(active - 1);
+    } else if (event.key === "Escape") {
+      close();
+    } else if (event.key === "Enter" && active >= 0) {
+      event.preventDefault();
+      open(list.querySelectorAll("[data-id]")[active].dataset.id);
+    }
+  });
+  list.addEventListener("mousedown", (event) => {
+    const item = event.target.closest("[data-id]");
+    if (item) open(item.dataset.id);
+  });
+  document.addEventListener("click", (event) => {
+    if (!control.contains(event.target)) close();
+  });
+});
+
+const filterForm = sharedFilters?.querySelector("form.pmt-top-filter__panel");
+if (filterForm) {
+  const STATE_KEY = "pmtFilterState";
+  const fields = [...filterForm.querySelectorAll(".pmt-top-filter__field")];
+  const markFilters = () =>
+    fields.forEach((field) => {
+      const active = [...field.querySelectorAll("input, select")].some((control) =>
+        control.type === "checkbox" ? control.checked : control.value.trim() !== "",
+      );
+      field.classList.toggle("is-filtered", active);
+    });
+  markFilters();
+
+  const saved = sessionStorage.getItem(STATE_KEY);
+  if (saved) {
+    sessionStorage.removeItem(STATE_KEY);
+    const { id, start, end } = JSON.parse(saved);
+    sharedFilters.open = true;
+    const control = id && document.getElementById(id);
+    if (control) {
+      control.focus({ preventScroll: true });
+      if (start != null && control.setSelectionRange) control.setSelectionRange(start, end);
+    }
+  }
+
+  let timer;
+  const submit = (delay) => {
+    markFilters();
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const active = document.activeElement;
+      sessionStorage.setItem(
+        STATE_KEY,
+        JSON.stringify({
+          id: filterForm.contains(active) ? active.id : "",
+          start: active.selectionStart ?? null,
+          end: active.selectionEnd ?? null,
+        }),
+      );
+      filterForm.requestSubmit();
+    }, delay);
+  };
+  filterForm.addEventListener("input", (event) => {
+    if (event.target.matches("input[type='text'], input:not([type])")) submit(400);
+  });
+  filterForm.addEventListener("change", (event) => {
+    if (!event.target.matches("input[type='text'], input:not([type])")) submit(0);
+  });
+}

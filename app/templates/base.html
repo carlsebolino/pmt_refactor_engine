@@ -9,6 +9,10 @@
         Product Maintenance Tool
       {% endblock title %}
     </title>
+    <style>
+      .app-logo { width: 170px; max-width: 100%; height: 50px; object-fit: contain; }
+      [data-bs-theme="light"] .app-logo--dark, [data-bs-theme="dark"] .app-logo--light { display: none; }
+    </style>
     {% for stylesheet in vite_styles("src/main.js") %}
       <link rel="stylesheet" href="{{ stylesheet }}">
     {% endfor %}
@@ -19,9 +23,13 @@
       <aside class="app-sidebar">
         <a class="app-sidebar__brand" href="{{ url_for('pmt.landing') }}">
           <img class="app-logo app-logo--light"
+               width="170"
+               height="50"
                src="{{ url_for('static', filename='assets/logos/logo-blue.svg') }}"
                alt="Grundfos">
           <img class="app-logo app-logo--dark"
+               width="170"
+               height="50"
                src="{{ url_for('static', filename='assets/logos/logo-white.svg') }}"
                alt="Grundfos">
         </a>
@@ -96,13 +104,10 @@
                 {% if request.endpoint == 'pmt.portfolio' %}
                   <input type="hidden" name="view" value="{{ view }}">
                 {% endif %}
+                <input type="hidden" name="apply_filters" value="1">
                 <div class="pmt-top-filter__heading">
                   <h2>Filters</h2>
                   <div class="pmt-top-filter__actions">
-                    <button class="btn btn-sm btn-primary"
-                            type="submit"
-                            name="apply_filters"
-                            value="1">Apply filters</button>
                     <button class="btn btn-sm btn-outline-secondary"
                             type="submit"
                             name="clear_filters"
@@ -137,7 +142,7 @@
                              value="{{ filters.search }}">
                     </div>
                   </div>
-                  {% for name, label in [('functions', 'Functions involved'), ('divisions', 'Divisions involved')] %}
+                  {% for name, label in [('functions', 'Functions involved'), ('divisions', 'Divisions involved'), ('pmts', 'PMTs involved'), ('product_lines', 'Product lines involved')] %}
                     <div class="pmt-top-filter__field">
                       <span id="filter-{{ name }}-label">{{ label }}</span>
                       <details class="pmt-checkbox-dropdown" data-multiselect>
@@ -173,7 +178,7 @@
                       </select>
                     </div>
                   {% endfor %}
-                  {% for name, label in [('product_numbers', 'Product numbers'), ('pmts', 'PMTs involved'), ('purchasing_function', 'Purchasing function'), ('category_manager', 'Category manager'), ('driver', 'Activity driver')] %}
+                  {% for name, label in [('product_numbers', 'Product numbers'), ('purchasing_function', 'Purchasing function'), ('category_manager', 'Category manager'), ('driver', 'Activity driver')] %}
                     <div class="pmt-top-filter__field">
                       <label for="filter-{{ name }}">{{ label }}</label>
                       <input class="form-control"
@@ -182,7 +187,7 @@
                              value="{{ filters[name] }}">
                     </div>
                   {% endfor %}
-                  {% for name, label, options in [('lifecycle', 'Lifecycle phase', ['IL1.1', 'IL1.2', 'IL1.3', 'IL2', 'IL3', 'IL4', 'IL5']), ('priority', 'PMT priority', ['Backlog', 'Prioritized', 'Rejected']), ('activity_status', 'Activity status', ['Not started', 'On track', 'Challenged', 'Decision required']), ('initiating_function', 'Initiating function', filter_function_options)] %}
+                  {% for name, label, options in [('lifecycle', 'Lifecycle phase', ['IL1.1', 'IL1.2', 'IL1.3', 'IL2', 'IL3', 'IL4', 'IL5']), ('priority', 'PMT priority', ['Backlog', 'Prioritized', 'Rejected']), ('complexity', 'Complexity', ['Simple', 'Complex']), ('activity_status', 'Activity status', ['Not started', 'On track', 'Challenged', 'Decision required']), ('initiating_function', 'Initiating function', filter_function_options)] %}
                     <div class="pmt-top-filter__field">
                       <label for="filter-{{ name }}">{{ label }}</label>
                       <select class="form-select" id="filter-{{ name }}" name="{{ name }}">

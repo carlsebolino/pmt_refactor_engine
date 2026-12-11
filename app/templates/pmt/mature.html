@@ -11,17 +11,29 @@
   </section>
   <section class="content-section">
     <div class="container">
-      <form class="pmt-filter-bar"
+      <form class="pmt-id-search"
             method="get"
             action="{{ url_for('pmt.mature') }}">
-        <label class="form-label" for="id">Exact Maintenance Activity ID</label>
-        <div class="d-flex gap-2">
+        <label class="form-label" for="id">Maintenance Activity ID</label>
+        <div class="pmt-id-search__control"
+             data-id-search
+             data-search-url="{{ url_for('pmt.mature_search') }}"
+             data-open-url="{{ url_for('pmt.mature') }}">
           <input class="form-control"
                  id="id"
                  name="id"
                  value="{{ activity_id }}"
-                 placeholder="MA-100001">
-          <button class="btn btn-primary" type="submit">Open</button>
+                 placeholder="Search by ID, e.g. MA-100001"
+                 autocomplete="off"
+                 role="combobox"
+                 aria-expanded="false"
+                 aria-controls="id-search-results"
+                 aria-autocomplete="list">
+          <ul class="pmt-id-search__list"
+              id="id-search-results"
+              role="listbox"
+              hidden>
+          </ul>
         </div>
       </form>
       {% if activity %}

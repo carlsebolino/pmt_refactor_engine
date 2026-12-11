@@ -183,28 +183,8 @@
               </div>
               {{ multiselect_field('Functions involved', 'functions', involved_functions, activity.functions_involved if activity else [], phase='IL1.1', condition='complex', lock='IL5') }}
               {{ multiselect_field('Divisions involved', 'divisions', ['CBS', 'DBS', 'IND', 'WU', 'Service'], activity.divisions_involved if activity else [], phase='IL1.2', lock='IL1.3') }}
-              <div class="col-md-6 pmt-data-field"
-                   data-required-from="IL1.2"
-                   data-lock-from="IL1.3">
-                <label class="form-label" for="pmts">
-                  PMTs involved <span class="field-required" aria-label="required" hidden>*</span>
-                </label>
-                <input class="form-control"
-                       id="pmts"
-                       name="pmts"
-                       value="{{ activity.pmts_involved|join(', ') if activity else '' }}">
-              </div>
-              <div class="col-md-6 pmt-data-field"
-                   data-required-from="IL1.2"
-                   data-lock-from="IL1.3">
-                <label class="form-label" for="productLines">
-                  Product lines involved <span class="field-required" aria-label="required" hidden>*</span>
-                </label>
-                <input class="form-control"
-                       id="productLines"
-                       name="productLines"
-                       value="{{ activity.product_lines_involved|join(', ') if activity else '' }}">
-              </div>
+              {{ multiselect_field('PMTs involved', 'pmts', involved_pmts, activity.pmts_involved if activity else [], phase='IL1.2', lock='IL1.3') }}
+              {{ multiselect_field('Product lines involved', 'productLines', involved_product_lines, activity.product_lines_involved if activity else [], phase='IL1.2', lock='IL1.3') }}
               <div class="col-md-6 pmt-data-field">
                 <label class="form-label" for="plants">Plants involved</label>
                 <input class="form-control"
