@@ -1,0 +1,150 @@
+{% extends "pmt/activity_form.html" %}
+{% block title %}
+  Mature Activity
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">Lifecycle management</p>
+      <h1>Mature Activity</h1>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      <form class="pmt-id-search"
+            method="get"
+            action="{{ url_for('pmt.mature') }}">
+        <label class="form-label" for="id">Maintenance Activity ID</label>
+        <div class="pmt-id-search__control"
+             data-id-search
+             data-search-url="{{ url_for('pmt.mature_search') }}"
+             data-open-url="{{ url_for('pmt.mature') }}">
+          <input class="form-control"
+                 id="id"
+                 name="id"
+                 value="{{ activity_id }}"
+                 placeholder="Search by ID, e.g. MA-100001"
+                 autocomplete="off"
+                 role="combobox"
+                 aria-expanded="false"
+                 aria-controls="id-search-results"
+                 aria-autocomplete="list">
+          <ul class="pmt-id-search__list"
+              id="id-search-results"
+              role="listbox"
+              hidden>
+          </ul>
+        </div>
+      </form>
+      {% if activity %}
+        {% set current_index = stages.index(activity.lifecycle) %}
+        <div class="maturity-stages" aria-label="Lifecycle stages">
+          {% for stage in stages %}
+            <div class="maturity-stage
+                        {% if loop.index0 < current_index %}
+                          complete
+                        {% elif loop.index0 == current_index %}
+                          active
+                        {% endif %}"
+                 {% if stage == activity.lifecycle %}aria-current="step"{% endif %}>
+              <strong>{{ stage }}</strong>
+              <span>{{ stage_names[stage] }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        <section class="pmt-maturity-content">
+          <h2>{{ activity.id }} · {{ activity.title }}</h2>
+          <p>{{ stage_names[activity.lifecycle] }}</p>
+          {% if activity.is_legacy %}
+            <div class="alert alert-info" role="status">
+              {% if allow_legacy %}
+                Changes to this Development fixture are temporary and reset on restart.
+              {% else %}
+                Legacy activities are read-only and cannot be matured.
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if request.args.get('saved') == 'save' %}
+            <div class="alert alert-success" role="status">Changes saved.</div>
+          {% elif request.args.get('saved') == 'advance' %}
+            <div class="alert alert-success" role="status">Activity advanced to {{ activity.lifecycle }}.</div>
+          {% endif %}
+          {% if errors %}
+            <div class="alert alert-danger" role="alert">
+              <strong>Review the following fields:</strong>
+              <ul>
+                {% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}
+              </ul>
+              <p class="mb-0">Select the attachment again if you chose a file.</p>
+            </div>
+          {% endif %}
+          {% if next_stage %}
+            <div class="alert
+                        {% if requirements %}
+                          alert-warning
+                        {% else %}
+                          alert-success
+                        {% endif %}"
+                 role="status"
+                 data-maturity-status>
+              <strong data-maturity-status-heading>
+                {% if requirements %}
+                  Required for {{ next_stage }}:
+                {% else %}
+                  Required information for {{ next_stage }} is present.
+                {% endif %}
+              </strong>
+              <ul data-maturity-error-list>
+                {% for message in requirements.values() %}<li>{{ message }}</li>{% endfor %}
+              </ul>
+              <button class="btn btn-sm btn-outline-primary d-none"
+                      type="button"
+                      data-maturity-retry>Retry check</button>
+            </div>
+          {% else %}
+            <p>Completed at IL5.</p>
+          {% endif %}
+          {% if activity.lifecycle == 'IL2' and activity.complexity == 'Complex' and pmt_role != 'Admin' %}
+            <p>Admin prioritization and promotion are required before this activity can move to IL3.</p>
+          {% endif %}
+          <form method="post"
+                action="{{ url_for('pmt.mature', id=activity.id) }}"
+                enctype="multipart/form-data"
+                class="pmt-form"
+                data-mode="edit"
+                data-lifecycle="{{ activity.lifecycle }}"
+                data-requirement-phase="{{ next_stage or activity.lifecycle }}"
+                data-maturity-check="{{ url_for('pmt.maturity_check', activity_id=activity.id) }}">
+            <input type="hidden" name="version" value="{{ submitted_version }}">
+            {% if next_stage %}<input type="hidden" name="target" value="{{ next_stage }}">{% endif %}
+            <fieldset class="pmt-maturity-fields"
+                      {% if activity.is_legacy and not allow_legacy %}disabled{% endif %}>
+              {{ self.activity_fields() }}
+            </fieldset>
+            {% if not activity.is_legacy or allow_legacy %}
+              <div class="pmt-form-actions">
+                <button class="btn btn-outline-primary"
+                        type="submit"
+                        name="action"
+                        value="save">Save changes</button>
+                {% if next_stage %}
+                  <button class="btn btn-primary"
+                          type="submit"
+                          name="action"
+                          value="advance"
+                          data-maturity-advance
+                          {% if requirements %}disabled{% endif %}>Mature Activity</button>
+                {% endif %}
+                {% if activity.lifecycle == 'IL2' and pmt_role == 'Admin' %}
+                  <a class="btn btn-outline-secondary"
+                     href="{{ url_for('pmt.prioritization', activity_id=activity.id) }}">Open in Prioritization</a>
+                {% endif %}
+              </div>
+            {% endif %}
+          </form>
+        </section>
+      {% endif %}
+    </div>
+  </section>
+  <script id="purpose-data" type="application/json">{{ purpose_hierarchy|tojson }}</script>
+{% endblock content %}

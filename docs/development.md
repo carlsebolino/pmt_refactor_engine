@@ -22,6 +22,10 @@ Each file type has one formatter so tools do not fight each other.
 Jinja templates are excluded from Prettier because generic HTML parsers do not fully understand
 Jinja control blocks. djLint is configured with the Jinja profile in `pyproject.toml`.
 
+Git checks out detected text files with LF line endings, matching `.editorconfig` and Prettier.
+Existing Windows working copies with CRLF line endings can be normalized with `npm run format`.
+Binary files are left unchanged by Git's automatic text detection.
+
 ### Jinja formatting and linting
 
 Run the formatter after changing templates:

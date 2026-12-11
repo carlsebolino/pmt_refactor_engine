@@ -1,4 +1,6 @@
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 
 import pytest
 from flask import redirect
@@ -150,6 +152,95 @@ def test_logout_form_uses_a_session_bound_csrf_token(monkeypatch):
         csrf_token = browser_session["entra_logout_csrf_token"]
     assert csrf_token.encode() in page.data
     assert b'method="post"' in page.data
+
+
+def test_sidebar_displays_authenticated_identity_and_clears_after_logout(monkeypatch):
+    app = create_app(EntraTestConfig)
+    monkeypatch.setattr(
+        app.extensions["entra_oauth"], "create_client", lambda _name: FakeOAuthClient()
+    )
+    client = app.test_client()
+
+    anonymous = client.get("/pmt/")
+    assert b"Not signed in" in anonymous.data
+    assert b'href="/auth/login"' in anonymous.data
+    assert b"Example User" not in anonymous.data
+
+    client.get("/auth/callback")
+    signed_in = client.get("/pmt/")
+    assert b"Example User" in signed_in.data
+    assert b"user@example.com" in signed_in.data
+    assert b"test-access-token" not in signed_in.data
+    assert b"Not signed in" not in signed_in.data
+
+    with client.session_transaction() as browser_session:
+        csrf_token = browser_session["entra_logout_csrf_token"]
+    assert client.post("/auth/logout", data={"csrf_token": csrf_token}).status_code == 302
+    signed_out = client.get("/pmt/")
+    assert b"Not signed in" in signed_out.data
+    assert b"Example User" not in signed_out.data
+    assert b"user@example.com" not in signed_out.data
+
+
+def test_sidebar_escapes_identity_and_falls_back_to_preferred_username():
+    app = create_app(EntraTestConfig)
+    app.extensions["entra_user_store"].save(
+        EntraUser(
+            id="user-123",
+            full_name="<Example User>",
+            email="",
+            preferred_username="preferred@example.com",
+        )
+    )
+    client = app.test_client()
+    with client.session_transaction() as browser_session:
+        browser_session["_user_id"] = "user-123"
+        browser_session["_fresh"] = True
+
+    page = client.get("/pmt/")
+    assert b"&lt;Example User&gt;" in page.data
+    assert b"preferred@example.com" in page.data
+
+
+def test_pmt_create_uses_authenticated_entra_identity():
+    app = create_app(EntraTestConfig)
+    app.extensions["entra_user_store"].save(
+        EntraUser(id="user-123", full_name="Example User", email="user@example.com")
+    )
+    client = app.test_client()
+    data = {
+        "title": "Entra activity",
+        "description": "Test description",
+        "complexity": "Simple",
+        "purpose1": "Quality",
+        "purpose2": "Quality improvement",
+        "function": "PD",
+        "scope": "Test scope",
+        "requestedDate": "2027-01-01",
+        "initiator": "Impersonated User",
+        "driver": "Impersonated User",
+    }
+    assert client.post("/pmt/activities/create", data=data).status_code == 422
+    with client.session_transaction() as browser_session:
+        browser_session["_user_id"] = "user-123"
+        browser_session["_fresh"] = True
+    page = client.get("/pmt/activities/create")
+    assert page.data.count(b'value="Example User"') >= 2
+    data["businessCase"] = (BytesIO(b"private content"), "file.txt")
+    assert client.post("/pmt/activities/create", data=data).status_code == 302
+    activity = app.extensions["pmt_service"].list(title="Entra activity")[0]
+    assert activity.activity_initiator == activity.activity_driver == "Example User"
+    attachment_url = f"/pmt/activities/{activity.id}/attachment"
+    assert client.get(attachment_url).data == b"private content"
+    assert app.test_client().get(attachment_url).status_code == 401
+    restored = asdict(activity)
+    restored["id"] = "MA-FORGED"
+    restored["activity_initiator"] = "Impersonated User"
+    sync_url = "/pmt/api/local-activities"
+    assert app.test_client().post(sync_url, json={"activities": [restored]}).status_code == 401
+    response = client.post(sync_url, json={"activities": [restored]})
+    assert response.get_json()["created"] == []
+    assert app.extensions["pmt_service"].get("MA-FORGED") is None
 
 
 def test_anonymous_identity_endpoint_returns_json_401():

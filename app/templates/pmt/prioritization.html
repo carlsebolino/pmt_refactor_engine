@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}
+  Prioritization
+{% endblock title %}
+{% block content %}
+  <section class="page-intro">
+    <div class="container">
+      <p class="page-context">Admin · IL2 queue</p>
+      <h1>Prioritization</h1>
+    </div>
+  </section>
+  <section class="content-section">
+    <div class="container">
+      {% if activities %}
+        <div class="pmt-priority-list">
+          {% for activity in activities %}
+            <article class="pmt-priority-card">
+              <div>
+                <h2>
+                  <a href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">{{ activity.id }} · {{ activity.title }}</a>
+                </h2>
+                <p>{{ activity.description }}</p>
+                <p>
+                  <strong>Status:</strong>
+                  {% if activity.prioritization_status == 'Rejected' %}
+                    <img class="status-icon"
+                         src="{{ url_for('static', filename='assets/icons/warning-circle_outline.svg') }}"
+                         alt="Rejected">
+                  {% endif %}
+                  {{ activity.prioritization_status or 'Backlog' }}
+                </p>
+              </div>
+              <div class="priority-actions">
+                <a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('pmt.activity_detail', activity_id=activity.id) }}">Open Maintenance Activity</a>
+                <form method="post" action="{{ url_for('pmt.compare') }}">
+                  <input type="hidden" name="action" value="add">
+                  <input type="hidden" name="activity_id" value="{{ activity.id }}">
+                  <button class="btn btn-sm btn-outline-secondary" type="submit">Compare</button>
+                </form>
+              </div>
+              <div class="pmt-priority-detail">
+                <h3>Description</h3>
+                <p>{{ activity.description }}</p>
+                <h3>Impact</h3>
+                <p>
+                  PCTM {{ activity.pctm_impacted if activity.pctm_impacted is not none else '—' }} · Revenue {{ activity.revenue_impacted if activity.revenue_impacted is not none else '—' }} · Saving {{ activity.estimated_saving_runrate if activity.estimated_saving_runrate is not none else '—' }}
+                </p>
+                <h3>Cost</h3>
+                <p>
+                  CAPEX {{ activity.capex if activity.capex is not none else '—' }} · OPEX {{ activity.opex if activity.opex is not none else '—' }} · Cost of Hours {{ activity.cost_of_hours if activity.cost_of_hours is not none else '—' }}
+                </p>
+                <h3>Resources</h3>
+                <p>{{ activity.resources or 'Not provided' }} · {{ activity.pmts_involved|join(", ") }}</p>
+                <h3>Time</h3>
+                <p>
+                  Start {{ activity.planned_start_date or 'Not provided' }} · Completion {{ activity.planned_completion_date or 'Not provided' }}
+                </p>
+                <h3>Status</h3>
+                <p>{{ activity.activity_status }} · {{ activity.status_comments or 'No comments' }}</p>
+                {% if not activity.is_legacy or config.APP_ENV == 'development' %}
+                  <div class="priority-decision-actions">
+                    <form method="post"
+                          action="{{ url_for('pmt.priority_decision', activity_id=activity.id) }}">
+                      <input type="hidden" name="decision" value="Prioritized">
+                      <button class="btn btn-success" type="submit">Prioritize</button>
+                    </form>
+                    <form method="post"
+                          action="{{ url_for('pmt.priority_decision', activity_id=activity.id) }}">
+                      <input type="hidden" name="decision" value="Backlog">
+                      <button class="btn btn-outline-primary" type="submit">Keep in Backlog</button>
+                    </form>
+                    <form method="post"
+                          action="{{ url_for('pmt.priority_decision', activity_id=activity.id) }}">
+                      <input type="hidden" name="decision" value="Rejected">
+                      <button class="btn btn-outline-danger" type="submit">Reject</button>
+                    </form>
+                  </div>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="pmt-empty-state">
+          <h2>No IL2 activities match</h2>
+          <p>Clear filters or move an IL1 activity to IL2.</p>
+        </div>
+      {% endif %}
+      <a class="btn btn-outline-primary" href="{{ url_for('pmt.compare') }}">Open comparison ({{ compare_count }}/2)</a>
+    </div>
+  </section>
+{% endblock content %}

@@ -12,7 +12,10 @@ def test_index_page(client):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"Application overview" in response.data
+    assert b"Manage maintenance activities" in response.data
+    assert b"Not signed in" in response.data
+    assert b"User Usersen" not in response.data
+    assert b"user@grundfos.com" not in response.data
 
 
 def test_main_module_exposes_the_app_service_entrypoint():

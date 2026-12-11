@@ -6,7 +6,7 @@ from app.main import bp
 
 @bp.get("/")
 def index() -> str:
-    return render_template("index.html")
+    return render_template("pmt/landing.html")
 
 
 @bp.get("/health")

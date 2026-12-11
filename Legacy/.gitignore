@@ -1,0 +1,17 @@
+# Local runtime data and secrets
+.env
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/session/
+!data/baseline/
+!data/baseline/pmt-demo-baseline.db
+pmt-localstorage-backup.json
+
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/

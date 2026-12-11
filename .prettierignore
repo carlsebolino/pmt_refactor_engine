@@ -4,4 +4,6 @@ app/static/dist/
 app/templates/
 package-lock.json
 *.py
+Legacy/
+Grundfos_Design_Manual/
 

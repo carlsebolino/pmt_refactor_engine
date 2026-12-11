@@ -1,0 +1,134 @@
+Headlines and Text
+
+Dark Blue: #11497B
+Primary Blue: #126AF3
+Light Blue: #47A6FF
+White: #FFFFFF
+Black: #000000
+
+Backgrounds
+
+Ice Grey: #E9F1F7
+Pale Green: #E7F1E7
+Warm Beige: #F7EDDB
+Soft Peach: #F4E1D4
+White: #FFFFFF
+Navy: #092844
+Dark Blue: #11497B
+
+Headlines on dark backgrounds
+
+Primary Blue: #126AF3
+Light Blue: #47A6FF
+White: #FFFFFF
+Ice Grey: #E9F1F7
+Pale Green: #E7F1E7
+Warm Beige: #F7EDDB
+Soft Peach: #F4E1D4
+Mist Blue: #BFD3E3
+Mist Green: #C8DBC8
+Sand Gold: #F5DAA9
+Peach Tan: #EDB99F
+
+Special signal colours
+
+Signal Red: #E33353
+Signal Orange: #F6AA33
+Signal Green: #4AA22C
+
+---------------------------------
+Complete Grundfos Colour Palette:
+Blue 1
+HEX: E9F1F7
+RGB: 233-241-247
+CMYK: 10-3-0-0
+
+Green 1
+HEX: E7F1E7
+RGB: 231-241-231
+CMYK: 12-0-13-0
+
+Yellow 1
+HEX: F7EDDB
+RGB: 247-237-219
+CMYK: 3-7-17-0
+
+Red 1
+HEX: F4E1D4
+RGB: 244-225-212
+CMYK: 3-15-15-0
+
+Blue 2
+HEX: BFD3E3​​​​​​​
+RGB: 191-211-227​​​​​​​
+CMYK: 30-10-10-0
+
+Green 2
+HEX: C8DBC8​​​​​​​
+RGB: 200-219-200​​​​​​​
+CMYK: 25-5-25-0
+
+Yellow 2
+HEX: F5DAA9
+RGB: 245-218-169
+CMYK: 5-15-40-0
+
+Red 2
+HEX: EDB99F
+RGB: 237-185-159
+CMYK: 5-35-35-0
+
+Blue 3
+HEX: 7497B2​​​​​​​​​​
+RGB: 116-151-178​​​​​​​
+CMYK: 60-30-20-5
+
+Green 3
+HEX: 5D7469​​​​​​​
+RGB: 93-116-105​​​​​​​
+CMYK: 60-33-50-20
+
+Yellow 3
+HEX: E3C181
+RGB: 227-193-129
+CMYK: 15-25-58-0	
+
+Red 3
+HEX: B75151
+RGB: 183-81-81
+CMYK: 20-75-60-10
+
+Blue 4
+HEX: 092844​​​​​​​
+RGB: 9-40-68​​​​​​​
+CMYK: 100-80-45-50
+
+Green 4
+HEX: 37453E​​​​​​​
+RGB: 55-69-62​​​​​​​
+CMYK: 75-50-60-55
+
+Yellow 4
+HEX: A36B50
+RGB: 163-107-80
+CMYK: 25-55-65-25
+
+Red 4
+HEX: 611E2E
+RGB: 97-30-46
+CMYK: 35-90-55-60
+
+Grundfos Blue
+HEX: 11497B
+RGB: 17-73-123
+CMYK: 100-50-0-45
+
+Attention Blue
+HEX: 126AF3
+RGB: 18-106-243
+CMYK: 90-50-0-0
+
+Dark Blue
+HEX: 092844
+RGB: 9-40-68
+CMYK: 100-80-45-50

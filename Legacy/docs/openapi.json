@@ -1,0 +1,391 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PMT Activity Management API",
+    "version": "1.0.0",
+    "description": "Local development contract. See api-contract.md for role, validation, filtering, and concurrency details."
+  },
+  "servers": [{ "url": "http://localhost:5000/api/v1" }],
+  "security": [{ "DevelopmentRole": [] }],
+  "paths": {
+    "/maintenance-activities": {
+      "get": {
+        "summary": "List activities",
+        "parameters": [
+          { "$ref": "#/components/parameters/Search" },
+          { "$ref": "#/components/parameters/Lifecycle" },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": { "description": "Paged activity collection" },
+          "400": { "$ref": "#/components/responses/Problem" }
+        }
+      },
+      "post": {
+        "summary": "Create a local activity",
+        "requestBody": { "$ref": "#/components/requestBodies/Activity" },
+        "responses": {
+          "201": { "description": "Created activity and ETag" },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/maintenance-activities/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "summary": "Get an activity",
+        "responses": {
+          "200": { "description": "Activity and ETag" },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      },
+      "patch": {
+        "summary": "Update a local activity",
+        "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+        "requestBody": { "$ref": "#/components/requestBodies/Patch" },
+        "responses": {
+          "200": { "description": "Updated activity and ETag" },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" },
+          "428": { "$ref": "#/components/responses/Problem" }
+        }
+      },
+      "delete": {
+        "summary": "Soft-delete a rejected local activity",
+        "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+        "responses": {
+          "204": { "description": "Deleted" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" },
+          "428": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/maintenance-activities/{id}/lifecycle-transitions": {
+      "post": {
+        "summary": "Advance one lifecycle stage",
+        "parameters": [
+          { "$ref": "#/components/parameters/Id" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/LifecycleTransition" },
+        "responses": {
+          "200": { "description": "Updated activity and ETag" },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/maintenance-activities/{id}/priority-decisions": {
+      "post": {
+        "summary": "Record an Admin IL2 priority decision",
+        "parameters": [
+          { "$ref": "#/components/parameters/Id" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/PriorityDecision" },
+        "responses": {
+          "200": { "description": "Updated activity and ETag" },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "403": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/maintenance-activities/{id}/history": {
+      "get": {
+        "summary": "Get lifecycle and priority histories",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": { "description": "Activity history" },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/reference-data/purposes": {
+      "get": {
+        "summary": "Get purpose classifications",
+        "responses": { "200": { "description": "Purpose Level 1/2 pairs" } }
+      }
+    },
+    "/reference-data/lifecycle-stages": {
+      "get": {
+        "summary": "Get lifecycle stages",
+        "responses": { "200": { "description": "Lifecycle IDs and display names" } }
+      }
+    },
+    "/reference-data/functions": {
+      "get": {
+        "summary": "Get functions",
+        "responses": { "200": { "description": "Function values" } }
+      }
+    },
+    "/reference-data/complexities": {
+      "get": {
+        "summary": "Get complexity values",
+        "responses": { "200": { "description": "Complexity values" } }
+      }
+    },
+    "/reference-data/capex-owners": {
+      "get": {
+        "summary": "Get CAPEX-owner values",
+        "responses": { "200": { "description": "CAPEX-owner values" } }
+      }
+    },
+    "/reference-data/priority-statuses": {
+      "get": {
+        "summary": "Get prioritization statuses",
+        "responses": { "200": { "description": "Priority values" } }
+      }
+    },
+    "/reference-data/activity-statuses": {
+      "get": {
+        "summary": "Get activity statuses",
+        "responses": { "200": { "description": "Activity status values" } }
+      }
+    },
+    "/reference-data/pmts": {
+      "get": {
+        "summary": "Get PMTs",
+        "responses": {
+          "200": { "description": "PMT values; empty until an approved source is provided" }
+        }
+      }
+    },
+    "/maintenance-activities/{id}/attachments": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "summary": "List attachment metadata",
+        "responses": { "200": { "description": "Attachment metadata collection" } }
+      },
+      "post": {
+        "summary": "Add attachment metadata",
+        "parameters": [{ "$ref": "#/components/parameters/IfMatch" }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["metadata"],
+                "properties": { "metadata": { "type": "object" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created attachment metadata" },
+          "409": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/maintenance-activities/{id}/attachments/{attachmentId}": {
+      "delete": {
+        "summary": "Remove attachment metadata",
+        "parameters": [
+          { "$ref": "#/components/parameters/Id" },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "responses": {
+          "204": { "description": "Removed" },
+          "409": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/imports/{importId}": {
+      "get": {
+        "summary": "Get import status and row results",
+        "parameters": [
+          { "name": "importId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Import status" },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/migrations/local-storage": {
+      "post": {
+        "summary": "Explicitly migrate browser-local activities",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["records"],
+                "properties": { "records": { "type": "array", "items": { "type": "object" } } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Migration summary and row outcomes" },
+          "400": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/migrations/{migrationId}": {
+      "get": {
+        "summary": "Get local-storage migration status",
+        "parameters": [
+          {
+            "name": "migrationId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Migration status" },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Process health",
+        "security": [],
+        "responses": { "200": { "description": "Healthy" } }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "SQLite readiness and integrity",
+        "security": [],
+        "responses": { "200": { "description": "Ready" }, "503": { "description": "Not ready" } }
+      }
+    },
+    "/demo-session": {
+      "get": {
+        "summary": "Get non-sensitive active demo-session metadata",
+        "responses": {
+          "200": {
+            "description": "Demo session ID, timestamps, baseline/current counts, and reset policy"
+          },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "DevelopmentRole": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Development-Role",
+        "description": "Development only; not authentication."
+      }
+    },
+    "parameters": {
+      "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^\\\"[0-9]+\\\"$" }
+      },
+      "Search": { "name": "search", "in": "query", "schema": { "type": "string" } },
+      "Lifecycle": {
+        "name": "lifecycle",
+        "in": "query",
+        "schema": { "type": "string", "enum": ["IL1", "IL2", "IL3", "IL4", "IL5"] }
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 }
+      }
+    },
+    "requestBodies": {
+      "Activity": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["id", "title", "purpose1", "purpose2"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "purpose1": { "type": "string" },
+                "purpose2": { "type": "string" },
+                "functions": { "type": "array", "items": { "type": "string" } },
+                "pmts": { "type": "array", "items": { "type": "string" } },
+                "scope": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "Patch": {
+        "required": true,
+        "content": { "application/json": { "schema": { "type": "object" } } }
+      },
+      "LifecycleTransition": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["targetLifecycle"],
+              "properties": {
+                "targetLifecycle": { "type": "string", "enum": ["IL1", "IL2", "IL3", "IL4", "IL5"] }
+              }
+            }
+          }
+        }
+      },
+      "PriorityDecision": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["decision"],
+              "properties": {
+                "decision": { "type": "string", "enum": ["Backlog", "Prioritized", "Rejected"] },
+                "comment": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "RFC 9457-style Problem Details",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": ["type", "title", "status", "detail", "instance", "correlationId"],
+              "properties": {
+                "type": { "type": "string" },
+                "title": { "type": "string" },
+                "status": { "type": "integer" },
+                "detail": { "type": "string" },
+                "instance": { "type": "string" },
+                "correlationId": { "type": "string" },
+                "errors": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
