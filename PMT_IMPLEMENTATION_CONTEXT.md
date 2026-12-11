@@ -25,7 +25,7 @@ GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint 
 ## Implemented functionality
 
 - PMT landing, create MA, portfolio table/dashboard, detail, edit/enrich, mature lifecycle, prioritization, rejected deletion, and two-MA comparison are implemented.
-- Development-only roles: User, PMT Member, Admin. Role switching uses a signed Flask session and backend authorization.
+- Development roles: User, PMT Member, Admin. Role switching uses a signed Flask session and backend authorization. Outside Development all visitors temporarily receive Admin, including anonymous visitors; external access restrictions are required.
 - Deterministic in-memory repository with seed data, create/list/get/update/delete, filters, history, and version numbers.
 - Numeric zero is preserved; collection fields use lists; Purpose 1/2 hierarchy is centralized.
 - Shared Flask/Jinja/Vite shell and shared error handling remain in place.
@@ -47,7 +47,7 @@ GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint 
 
 ## Tests
 
-The maintained suite passes with 87 tests and 84.76% app coverage. Focused PMT tests cover roles, numeric zero, workbook purpose hierarchy, conditional requirements, field locks, lifecycle, priority history, rejection/deletion, route access, shared filters, portfolio, dashboards, comparison, create/edit, and production role fail-closing.
+Focused PMT tests cover roles, numeric zero, workbook purpose hierarchy, conditional requirements, field locks, lifecycle, priority history, rejection/deletion, route access, shared filters, portfolio, dashboards, comparison, create/edit, and the temporary deployed Admin default.
 
 ## Out of scope
 
