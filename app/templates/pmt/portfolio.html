@@ -7,7 +7,24 @@
     <div class="container">
       <p class="page-context">PMT · Portfolio</p>
       <h1>Activity Portfolio</h1>
-      <p class="page-intro__copy">{{ activities|length }} activities in the current result set</p>
+      <p class="page-intro__copy"
+         data-portfolio-result-count
+         {% if view == 'dashboard' %}data-dashboard-activity-count{% endif %}>{{ activities|length }} activities in the current result set</p>
+      <section class="pmt-dashboard-filter-summary"
+               data-dashboard-filter-summary
+               aria-live="polite"
+               aria-atomic="true"
+               hidden>
+        <div>
+          <p class="pmt-dashboard-filter-summary__eyebrow">Filtered results</p>
+          <p class="pmt-dashboard-filter-summary__sentence"
+             data-dashboard-filter-sentence></p>
+        </div>
+        <ul data-dashboard-filter-list>
+        </ul>
+      </section>
+      <script id="portfolio-filter-summary-data"
+              type="application/json">{{ filters|tojson }}</script>
     </div>
   </section>
   <section class="content-section">
@@ -20,49 +37,132 @@
                     btn-outline-primary
                   {% endif %}"
            href="{{ url_for('pmt.portfolio', view='table') }}">Table</a><a class="btn
-          {% if view == 'dashboard' %}
-            btn-primary
-          {% else %}
-            btn-outline-primary
-          {% endif %}"
-   href="{{ url_for('pmt.portfolio', view='dashboard') }}">Dashboards</a>
+                                                                                  {% if view == 'dashboard' %}
+                                                                                    btn-primary
+                                                                                  {% else %}
+                                                                                    btn-outline-primary
+                                                                                  {% endif %}"
+                                                                           href="{{ url_for('pmt.portfolio', view='dashboard') }}">Dashboards</a>
       </div>
-      {% if view == 'dashboard' %}
-        <div class="row g-3">
-          {% for title, items in [('Activities by lifecycle','lifecycle'),('Activities by status','status'),('Activities by initiating function','function'),('Activities by purpose','purpose')] %}
-            <div class="col-md-6">
-              <section class="pmt-dashboard">
-                <h2>{{ title }}</h2>
-                {% for label, count in aggregations[items].items() %}
-                  <div class="dashboard-row">
-                    <span>{{ label }}</span><strong>{{ count }}</strong>
-                  </div>
-                {% else %}
-                  <p>No data</p>
-                {% endfor %}
-              </section>
+      {% if view == "dashboard" %}
+        <section class="pmt-dashboard pmt-dashboard-range"
+                 aria-labelledby="dashboard-range-title">
+          <div class="pmt-dashboard-range__heading">
+            <div>
+              <h2 id="dashboard-range-title">Reporting period</h2>
+              <p>Drag the handles to set a monthly reporting period for every chart.</p>
             </div>
-          {% endfor %}
-        </div>
-        <div class="dashboard-pies">
-          <section class="pmt-dashboard">
-            <h2>Initiating function</h2>
-            <div class="pmt-pie" data-pie="function"></div>
-            <div class="pmt-pie-legend" data-legend="function"></div>
-          </section>
-          <section class="pmt-dashboard">
-            <h2>Activity type</h2>
-            <button class="btn btn-sm btn-outline-secondary pmt-pie-back"
+            <button class="btn btn-sm btn-outline-secondary"
                     type="button"
-                    hidden>Back to Purpose Level 1</button>
-            <div class="pmt-pie" data-pie="purpose"></div>
-            <div class="pmt-pie-legend" data-legend="purpose"></div>
-          </section>
+                    data-date-range-reset>All dates</button>
+          </div>
+          <div class="pmt-month-range__selected">
+            <output data-date-range-label></output>
+          </div>
+          <div class="pmt-month-range" data-month-range>
+            <div class="pmt-month-range__track" aria-hidden="true">
+              <span data-month-range-selection></span>
+            </div>
+            <input id="dashboardStartRange"
+                   class="pmt-month-range__input pmt-month-range__input--start"
+                   type="range"
+                   min="0"
+                   max="0"
+                   value="0"
+                   step="1"
+                   aria-label="Start month"
+                   data-date-range-start>
+            <input id="dashboardEndRange"
+                   class="pmt-month-range__input pmt-month-range__input--end"
+                   type="range"
+                   min="0"
+                   max="0"
+                   value="0"
+                   step="1"
+                   aria-label="End month"
+                   data-date-range-end>
+          </div>
+          <div class="pmt-month-range__bounds" aria-hidden="true">
+            <span data-date-range-start-label></span>
+            <span data-date-range-end-label></span>
+          </div>
+          <p class="pmt-dashboard-range__status"
+             data-date-range-status
+             role="status"></p>
+        </section>
+        {% set dashboard_dimensions = [('lifecycle', 'Lifecycle'), ('activity_status', 'Activity status'), ('prioritization_status', 'Priority'), ('complexity', 'Complexity'), ('initiating_function', 'Initiating function'), ('purpose_level_1', 'Purpose Level 1'), ('purpose_level_2', 'Purpose Level 2'), ('divisions_involved', 'Division'), ('functions_involved', 'Function involved'), ('pmts_involved', 'PMT'), ('product_lines_involved', 'Product line')] %}
+        <div class="pmt-dashboard-grid" aria-label="Configurable portfolio charts">
+          {% for chart_index, dimension in [(1, 'lifecycle'), (2, 'activity_status'), (3, 'initiating_function'), (4, 'purpose_level_1')] %}
+            <section class="pmt-dashboard pmt-dashboard-widget" data-dashboard-widget>
+              <div class="pmt-dashboard-widget__header">
+                <h2 data-dashboard-title>Activities by {{ dimension|replace('_', ' ') |title }}</h2>
+                <div class="pmt-dashboard-widget__controls">
+                  <label class="visually-hidden" for="dashboardDimension{{ chart_index }}">
+                    Chart {{ chart_index }} attribute
+                  </label>
+                  <select id="dashboardDimension{{ chart_index }}"
+                          class="form-select form-select-sm"
+                          data-chart-dimension>
+                    {% for value, label in dashboard_dimensions %}
+                      <option value="{{ value }}"
+                              {% if value == dimension %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <label class="visually-hidden" for="dashboardMeasure{{ chart_index }}">
+                    Chart {{ chart_index }} measure
+                  </label>
+                  <select id="dashboardMeasure{{ chart_index }}"
+                          class="form-select form-select-sm"
+                          data-chart-measure>
+                    <option value="activities">Activity count</option>
+                    <option value="saving">Savings</option>
+                    <option value="capex">CAPEX</option>
+                    <option value="opex">OPEX</option>
+                    <option value="revenue">Revenue</option>
+                  </select>
+                  <label class="visually-hidden" for="dashboardType{{ chart_index }}">
+                    Chart {{ chart_index }} style
+                  </label>
+                  <select id="dashboardType{{ chart_index }}"
+                          class="form-select form-select-sm"
+                          data-chart-type>
+                    <option value="bar">Bar</option>
+                    <option value="doughnut"
+                            {% if chart_index == 2 %}selected{% endif %}>Doughnut</option>
+                    <option value="pie" {% if chart_index == 4 %}selected{% endif %}>Pie</option>
+                    <option value="polarArea">Polar area</option>
+                  </select>
+                </div>
+              </div>
+              <div class="pmt-dashboard-chart">
+                <canvas role="img" data-dashboard-canvas></canvas>
+                <p class="pmt-dashboard-chart__empty"
+                   data-dashboard-empty
+                   hidden>No matching activities.</p>
+              </div>
+              <details class="pmt-dashboard-data">
+                <summary>View data table</summary>
+                <div class="table-responsive">
+                  <table class="table table-sm">
+                    <thead>
+                      <tr>
+                        <th scope="col"
+                            data-dashboard-data-label>{{ dimension|replace('_', ' ') |title }}</th>
+                        <th scope="col" data-dashboard-value-label>Activities</th>
+                      </tr>
+                    </thead>
+                    <tbody data-dashboard-table>
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+          {% endfor %}
         </div>
         <section class="pmt-dashboard mt-4">
           <h2>Financial overview</h2>
-          <div class="row g-2 mb-3">
-            <div class="col-md-3">
+          <div class="pmt-financial-controls">
+            <div class="pmt-financial-control">
               <label class="form-label" for="financialMetric">Metric</label>
               <select id="financialMetric" class="form-select">
                 <option value="saving">Savings</option>
@@ -71,28 +171,25 @@
                 <option value="revenue">Revenue</option>
               </select>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="financialGroup">Group by</label>
-              <select id="financialGroup" class="form-select">
-                <option value="year">Impact year</option>
-                <option value="month">Impact month</option>
+            <div class="pmt-financial-control">
+              <label class="form-label" for="financialInterval">View</label>
+              <select id="financialInterval" class="form-select">
+                <option value="month">Monthly</option>
+                <option value="year">Yearly</option>
+              </select>
+            </div>
+            <div class="pmt-financial-control">
+              <label class="form-label" for="financialSplit">Split by</label>
+              <select id="financialSplit" class="form-select">
                 <option value="division">Division</option>
                 <option value="function">Initiating function</option>
               </select>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="financialFrom">From</label>
-              <input id="financialFrom" class="form-control" type="month">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label" for="financialTo">To</label>
-              <input id="financialTo" class="form-control" type="month">
-            </div>
-            <div class="col-md-3" id="financialModeControl">
-              <label class="form-label" for="financialMode">Time view</label>
+            <div class="pmt-financial-control" id="financialModeControl">
+              <label class="form-label" for="financialMode">Totals</label>
               <select id="financialMode" class="form-select">
-                <option value="cumulative">Cumulative</option>
                 <option value="period">By period</option>
+                <option value="cumulative">Cumulative</option>
               </select>
             </div>
           </div>
@@ -103,7 +200,30 @@
             <span>Records excluded</span><strong id="financialExcluded">0</strong>
           </div>
           <p id="financialMessage" role="status"></p>
-          <div id="financialBars" class="pmt-financial-bars"></div>
+          <p class="pmt-financial-note">
+            Activities assigned to multiple divisions are grouped as Multiple divisions (unallocated); amounts are not apportioned.
+          </p>
+          <div class="pmt-financial-chart">
+            <canvas id="financialChart"
+                    role="img"
+                    aria-label="Financial overview stacked bar chart"></canvas>
+          </div>
+          <details class="pmt-dashboard-data">
+            <summary>View data table</summary>
+            <div class="table-responsive">
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th scope="col">Period</th>
+                    <th scope="col">Split</th>
+                    <th scope="col">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="financialTable">
+                </tbody>
+              </table>
+            </div>
+          </details>
         </section>
       {% else %}
         {% if activities %}
@@ -157,13 +277,14 @@
           <div class="pmt-empty-state">
             <h2>No Maintenance Activities found</h2>
             <p>Clear filters or create a new Maintenance Activity.</p>
-            <a class="btn btn-primary" href="{{ url_for('pmt.create_activity') }}">Create Maintenance Activity</a>
+            <a class="btn btn-primary"
+               href="{{ url_for('pmt.create_activity') }}">Create Maintenance Activity</a>
           </div>
         {% endif %}
       {% endif %}
     </div>
   </section>
-  {% if view != 'dashboard' and activities %}
+  {% if view != "dashboard" and activities %}
     <dialog class="pmt-activity-dialog"
             data-activity-dialog
             aria-labelledby="activity-dialog-title">
@@ -181,15 +302,19 @@
       <div class="pmt-activity-dialog__body">
         <p data-activity-dialog-status role="status"></p>
         <div data-activity-dialog-content></div>
-        <a class="btn btn-outline-primary" data-activity-dialog-fallback hidden>Open full details</a>
+        <a class="btn btn-outline-primary"
+           data-activity-dialog-fallback
+           hidden>Open full details</a>
       </div>
     </dialog>
   {% endif %}
   <script id="portfolio-dashboard-data" type="application/json">{{ activities|tojson }}</script>
   {% if created_activity %}
-    <script id="created-activity-data" type="application/json">{{ created_activity|tojson }}</script>
+    <script id="created-activity-data"
+            type="application/json">{{ created_activity|tojson }}</script>
   {% endif %}
   {% if deleted_activity_id %}
-    <script id="deleted-activity-data" type="application/json">{{ deleted_activity_id|tojson }}</script>
+    <script id="deleted-activity-data"
+            type="application/json">{{ deleted_activity_id|tojson }}</script>
   {% endif %}
 {% endblock content %}

@@ -706,6 +706,29 @@ def test_portfolio_dashboard_and_comparison_routes(client):
     assert remove.status_code == 200
 
 
+def test_dashboard_renders_custom_chart_and_financial_controls(client):
+    response = client.get("/pmt/portfolio?view=dashboard")
+    page = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert page.count("data-dashboard-widget") == 4
+    assert page.count("data-chart-measure") == 4
+    assert "data-month-range-selection" in page
+    assert "data-date-range-label" in page
+    assert "data-dashboard-filter-summary" in page
+    assert "portfolio-filter-summary-data" in page
+    assert page.count('type="range"') == 2
+    assert "data-date-range-start" in page
+    assert "data-date-range-end" in page
+    assert "data-chart-dimension" in page
+    assert "data-chart-type" in page
+    assert 'id="financialInterval"' in page
+    assert 'id="financialSplit"' in page
+    assert 'id="financialChart"' in page
+    assert "Multiple divisions (unallocated)" in page
+    assert page.count("View data table") == 5
+
+
 def test_comparison_slots_remain_independent(client):
     client.post("/pmt/role", data={"role": "Admin"})
     client.post("/pmt/compare", data={"action": "replace", "slot": "1", "activity_id": "MA-100002"})
@@ -766,7 +789,92 @@ def test_dashboard_aggregations_follow_shared_filters(client, app):
     counts = app.extensions["pmt_service"].aggregations(title="Customer")
     assert counts["lifecycle"] == {"IL2": 1}
     assert counts["status"] == {"Decision required": 1}
-    assert b"Decision required</span><strong>1</strong>" in response.data
+    dashboard_data = response.data.split(
+        b'<script id="portfolio-dashboard-data" type="application/json">', 1
+    )[1].split(b"</script>", 1)[0]
+    assert b'"activity_status": "Decision required"' in dashboard_data
+    filter_data = response.data.split(
+        b'<script id="portfolio-filter-summary-data" type="application/json">', 1
+    )[1].split(b"</script>", 1)[0]
+    assert b'"search": "Customer"' in filter_data
+
+
+def test_dashboard_exposes_filter_summary_values(client):
+    response = client.get(
+        "/pmt/portfolio",
+        query_string={
+            "apply_filters": "1",
+            "view": "dashboard",
+            "initiating_function": "Inline",
+        },
+    )
+    page = response.data
+    filter_data = page.split(
+        b'<script id="portfolio-filter-summary-data" type="application/json">', 1
+    )[1].split(b"</script>", 1)[0]
+
+    assert response.status_code == 200
+    assert b"data-dashboard-filter-summary" in page
+    assert b'"initiating_function": "Inline"' in filter_data
+
+
+def test_dashboard_filter_summary_receives_all_filter_fields(client):
+    response = client.get("/pmt/portfolio?view=dashboard")
+    filter_data = response.data.split(
+        b'<script id="portfolio-filter-summary-data" type="application/json">', 1
+    )[1].split(b"</script>", 1)[0]
+    filter_fields = (
+        "search",
+        "search_fields",
+        "lifecycle",
+        "priority",
+        "complexity",
+        "initiating_function",
+        "activity_status",
+        "product_numbers",
+        "purchasing_function",
+        "category_manager",
+        "driver",
+        "functions",
+        "divisions",
+        "pmts",
+        "product_lines",
+        "purpose1",
+        "purpose2",
+    )
+
+    assert response.status_code == 200
+    for field in filter_fields:
+        assert f'"{field}":'.encode() in filter_data
+
+
+def test_filter_summaries_are_inside_relevant_page_banners(client):
+    client.post("/pmt/role", data={"role": "Admin"})
+
+    def banner(response):
+        page = response.get_data(as_text=True)
+        return page.split('<section class="page-intro">', 1)[1].split(
+            '<section class="content-section">', 1
+        )[0]
+
+    table = client.get(
+        "/pmt/portfolio",
+        query_string={"apply_filters": "1", "search": "Customer", "search_fields": "title"},
+    )
+    dashboard = client.get("/pmt/portfolio?view=dashboard")
+    prioritization = client.get("/pmt/prioritization")
+    create = client.get("/pmt/activities/create")
+
+    assert "data-dashboard-filter-summary" in banner(table)
+    assert "data-dashboard-filter-summary" in banner(dashboard)
+    assert "data-dashboard-filter-summary" in banner(prioritization)
+    assert '"search": "Customer"' in banner(table)
+    assert "data-form-filter-summary" in banner(create)
+
+    client.post("/pmt/role", data={"role": "PMT Member"})
+    mature = client.get("/pmt/mature?id=MA-100001")
+    assert mature.status_code == 200
+    assert "data-form-filter-summary" in banner(mature)
 
 
 def test_portfolio_multiselect_filters_persist_across_views(client, app):

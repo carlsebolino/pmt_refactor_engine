@@ -63,11 +63,57 @@ values; Clear all resets both dropdowns, and Done closes the panel. These form f
 from portfolio filters. On the maturity page, required markers describe the next stage while update
 locks reflect the current stage.
 
-The financial overview groups valid numeric values by impact year, impact month, division, or
-initiating function. Time views can show cumulative totals or individual periods. A date range or
-time grouping excludes activities without a valid impact month; the view reports the number of
-records plotted and excluded. The current view does not yet include the legacy chart's lifecycle
-breakdown, other-cost metric, or duplicate-record warnings.
+The dashboard has four configurable chart widgets. Each widget can chart a portfolio attribute
+(lifecycle, status, priority, complexity, initiating function, purpose, division, function, PMT, or
+product line) using activity count, savings, CAPEX, OPEX, or revenue, as a bar, doughnut, pie, or
+polar-area chart. Widget choices and the reporting period are saved in the current browser's local
+storage. Shared portfolio filters still apply before dashboard dates and charts. Financial values
+grouped by multi-valued attributes are kept in a single unallocated category rather than counted
+against every selected value.
+
+The reporting-period control has two handles on one track and a centered month-range label. It
+steps through every month from the earliest to the latest valid financial impact month, including
+months without matching activities, and filters every dashboard chart. The default **All dates**
+range includes activities without a valid impact month in the attribute charts; narrowing the range
+excludes those activities. The financial overview offers savings,
+CAPEX, OPEX, or revenue by month or year, split by division or initiating function, with period or
+cumulative totals. It reports records plotted and excluded and includes an accessible data table for
+each chart. Activities assigned to multiple divisions appear under **Multiple divisions
+(unallocated)**; the dashboard does not invent allocation percentages or duplicate their financial
+values across divisions. The current view does not yet include the legacy chart's lifecycle
+breakdown, other-cost metric, duplicate-record warnings, or approved divisional allocations.
+
+When portfolio filters are active, the portfolio table, Dashboard, and Prioritization page display a
+prominent filtered-results summary inside the page banner. It gives the resulting activity count and
+a readable list of every applied filter and date range. Purpose and involved-function filters are
+written as a natural relationship, for example, “2 Cost-out activities within AME/Plant.” A single
+initiating-function filter is summarized directly, for example, “1 activity from Inline in the
+selected range.” The full shared-filter wording is:
+
+| Filter                 | Summary wording                                                |
+| ---------------------- | -------------------------------------------------------------- |
+| Purpose Level 1        | `{count} [Purpose Level 1] activities`                         |
+| Purpose Level 2        | `{count} [Purpose Level 1]: [Purpose Level 2] activities`      |
+| Functions involved     | `within [Functions involved]`                                  |
+| Initiating function    | `{count} activities from [Initiating function]`                |
+| Divisions involved     | `{count} activities in [Divisions involved]`                   |
+| PMTs involved          | `{count} activities managed by [PMTs involved]`                |
+| Product lines involved | `{count} activities for product line [Product lines involved]` |
+| Lifecycle phase        | `{count} activities at [Lifecycle stage]`                      |
+| PMT priority           | `{count} activities with priority [value]`                     |
+| Complexity             | `{count} [Simple/Complex] activities`                          |
+| Activity status        | `{count} activities with status [value]`                       |
+| Product numbers        | `{count} activities affecting product numbers [values]`        |
+| Purchasing function    | `{count} activities handled by [purchasing function]`          |
+| Category manager       | `{count} activities managed by [category manager]`             |
+| Activity driver        | `{count} activities driven by [person]`                        |
+| Search                 | `{count} activities matching “[term]” in [selected fields]`    |
+| Date range             | `from [start] to [end]`                                        |
+
+Multiple filters are composed into the same result sentence, separated by commas, with other active
+values listed beside it. Multiple selected values are joined with “and.” Create, edit, and Mature
+Activity pages summarize their Section and Requirement filters as visible fields instead of activity
+counts. The top-bar filter panel overlays the month slider when opened.
 
 ## Lifecycle stages
 

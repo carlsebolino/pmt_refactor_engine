@@ -137,6 +137,19 @@ The Phase column uses a compact Mist Blue badge.
 The portfolio activity overlay uses a compact, scrollable detail list and text-based lifecycle
 stages, with a neutral border and a close control visible while scrolling.
 
+The portfolio dashboard places a dual-handle month slider directly below the page banner, with a
+centered label for its selected month range and a continuous step for every calendar month. Its
+configurable charts use the application surface, theme-aware text, responsive sizing, and visible
+data-table alternatives. Each chart can show activity counts or a financial measure. Financial
+reporting uses stacked monthly or yearly bars, with division and initiating-function breakdowns;
+values assigned to multiple divisions remain grouped as unallocated rather than being visually
+apportioned. The slider is isolated beneath the sticky top bar so the open filter panel fully covers
+both handles. Active record filters appear in a high-contrast amber summary inside the page banner
+on the portfolio table, Dashboard, and Prioritization views. Create/edit and Mature Activity banners
+use the same treatment to summarize visible-field filters without implying an activity count.
+Summaries use complete relationship wording instead of generic “matching filters” text, and show
+date bounds as “from [start] to [end].”
+
 Mature Activity shows labelled lifecycle stages and groups the existing form sections in a compact
 responsive grid. Its top-bar field filters match Create Activity, and missing or invalid fields use
 functional red control borders alongside a textual readiness summary.

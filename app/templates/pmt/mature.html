@@ -7,6 +7,17 @@
     <div class="container">
       <p class="page-context">Lifecycle management</p>
       <h1>Mature Activity</h1>
+      <section class="pmt-dashboard-filter-summary pmt-form-filter-summary"
+               data-form-filter-summary
+               aria-live="polite"
+               aria-atomic="true"
+               hidden>
+        <div>
+          <p class="pmt-dashboard-filter-summary__eyebrow">Visible fields</p>
+          <p class="pmt-dashboard-filter-summary__sentence"
+             data-form-filter-sentence></p>
+        </div>
+      </section>
     </div>
   </section>
   <section class="content-section">
@@ -64,10 +75,11 @@
               {% endif %}
             </div>
           {% endif %}
-          {% if request.args.get('saved') == 'save' %}
+          {% if request.args.get("saved") == "save" %}
             <div class="alert alert-success" role="status">Changes saved.</div>
-          {% elif request.args.get('saved') == 'advance' %}
-            <div class="alert alert-success" role="status">Activity advanced to {{ activity.lifecycle }}.</div>
+          {% elif request.args.get("saved") == "advance" %}
+            <div class="alert alert-success"
+                 role="status">Activity advanced to {{ activity.lifecycle }}.</div>
           {% endif %}
           {% if errors %}
             <div class="alert alert-danger" role="alert">
@@ -104,7 +116,7 @@
           {% else %}
             <p>Completed at IL5.</p>
           {% endif %}
-          {% if activity.lifecycle == 'IL2' and activity.complexity == 'Complex' and pmt_role != 'Admin' %}
+          {% if activity.lifecycle == "IL2" and activity.complexity == "Complex" and pmt_role != "Admin" %}
             <p>Admin prioritization and promotion are required before this activity can move to IL3.</p>
           {% endif %}
           <form method="post"
@@ -116,7 +128,9 @@
                 data-requirement-phase="{{ next_stage or activity.lifecycle }}"
                 data-maturity-check="{{ url_for('pmt.maturity_check', activity_id=activity.id) }}">
             <input type="hidden" name="version" value="{{ submitted_version }}">
-            {% if next_stage %}<input type="hidden" name="target" value="{{ next_stage }}">{% endif %}
+            {% if next_stage %}
+              <input type="hidden" name="target" value="{{ next_stage }}">
+            {% endif %}
             <fieldset class="pmt-maturity-fields"
                       {% if activity.is_legacy and not allow_legacy %}disabled{% endif %}>
               {{ self.activity_fields() }}
@@ -135,7 +149,7 @@
                           data-maturity-advance
                           {% if requirements %}disabled{% endif %}>Mature Activity</button>
                 {% endif %}
-                {% if activity.lifecycle == 'IL2' and pmt_role == 'Admin' %}
+                {% if activity.lifecycle == "IL2" and pmt_role == "Admin" %}
                   <a class="btn btn-outline-secondary"
                      href="{{ url_for('pmt.prioritization', activity_id=activity.id) }}">Open in Prioritization</a>
                 {% endif %}

@@ -32,18 +32,18 @@ GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint 
 
 ## Functional parity matrix
 
-| Capability         | Legacy behavior                   | GF_PMTT behavior                                                                        | Result                       | Evidence                                     |
-| ------------------ | --------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------- |
-| Create MA          | IL1 creation                      | Server-validated IL1 form and in-memory repository                                      | PARITY                       | app/pmt/routes.py, forms.py, services.py     |
-| Portfolio          | Table, filters, dashboards        | Table/filter/dashboard views with repository aggregation; financial chart is simplified | PARTIAL                      | app/templates/pmt/portfolio.html             |
-| MA detail/edit     | Read/edit based on role           | Read detail plus PMT Member/Admin edit                                                  | PARITY                       | activity_detail.html, activity_form.html     |
-| Lifecycle          | Sequential IL1-IL5                | Sequential backend transitions and history                                              | PARITY                       | domain.py, services.py                       |
-| Priority           | Backlog/Prioritized/Rejected      | Admin decisions and history; IL2-to-IL3 promotion is a separate action                  | IMPROVED                     | prioritization.html, priority_decision route |
-| Comparison         | Two slots and independent removal | Session-bound slots with first-free/add and independent replace/remove                  | PARITY                       | compare.html, compare route                  |
-| Rejection/deletion | Admin rejected deletion           | Admin-only in-process delete with reset on restart                                      | PARITY                       | delete route and repository                  |
-| Real persistence   | Legacy SQLite prototype           | Explicitly deferred to operational database decision                                    | DEFERRED_EXTERNAL_DEPENDENCY | docs/pmt.md                                  |
-| Entra production   | Legacy untrusted demo role        | Template Entra remains optional; PMT Development role is separate                       | DEFERRED_EXTERNAL_DEPENDENCY | app/plugins boundary                         |
-| Attachments        | Legacy metadata placeholder       | Temporary in-process upload/download; durable storage remains deferred                  | PARTIAL                      | app/pmt/routes.py, services.py               |
+| Capability         | Legacy behavior                   | GF_PMTT behavior                                                                                       | Result                       | Evidence                                     |
+| ------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- | -------------------------------------------- |
+| Create MA          | IL1 creation                      | Server-validated IL1 form and in-memory repository                                                     | PARITY                       | app/pmt/routes.py, forms.py, services.py     |
+| Portfolio          | Table, filters, dashboards        | Shared filters plus four configurable, date-filtered charts and stacked monthly/yearly financial views | IMPROVED                     | app/templates/pmt/portfolio.html             |
+| MA detail/edit     | Read/edit based on role           | Read detail plus PMT Member/Admin edit                                                                 | PARITY                       | activity_detail.html, activity_form.html     |
+| Lifecycle          | Sequential IL1-IL5                | Sequential backend transitions and history                                                             | PARITY                       | domain.py, services.py                       |
+| Priority           | Backlog/Prioritized/Rejected      | Admin decisions and history; IL2-to-IL3 promotion is a separate action                                 | IMPROVED                     | prioritization.html, priority_decision route |
+| Comparison         | Two slots and independent removal | Session-bound slots with first-free/add and independent replace/remove                                 | PARITY                       | compare.html, compare route                  |
+| Rejection/deletion | Admin rejected deletion           | Admin-only in-process delete with reset on restart                                                     | PARITY                       | delete route and repository                  |
+| Real persistence   | Legacy SQLite prototype           | Explicitly deferred to operational database decision                                                   | DEFERRED_EXTERNAL_DEPENDENCY | docs/pmt.md                                  |
+| Entra production   | Legacy untrusted demo role        | Template Entra remains optional; PMT Development role is separate                                      | DEFERRED_EXTERNAL_DEPENDENCY | app/plugins boundary                         |
+| Attachments        | Legacy metadata placeholder       | Temporary in-process upload/download; durable storage remains deferred                                 | PARTIAL                      | app/pmt/routes.py, services.py               |
 
 ## Tests
 
@@ -70,6 +70,17 @@ No SQLite, runtime Excel, operational localStorage persistence, Azure SQL, produ
 - Joint review: routes, forms, PMT context, repository contract.
 
 ## Work log
+
+### 2026-12-16 — Configurable portfolio dashboard
+
+- Summary: Replaced the portfolio dashboard's static breakdown lists with four configurable Chart.js widgets. Each widget selects a PMT attribute, activity count or savings/CAPEX/OPEX/revenue measure, and bar/doughnut/pie/polar-area presentation; choices persist in browser localStorage.
+- Date range: Added two independent handles on a single track below the page banner, with a centered selected-month label and a continuous step for every calendar month between the earliest and latest impact months. Neither handle moves its peer; the blue fill marks only the interval between them. The selected range filters all charts, while the default All dates view continues to include activities without valid impact months in attribute charts.
+- Filter clarity: Isolated the month slider beneath the sticky filter panel. Moved amber, dark-text record-filter summaries into the page banners for portfolio table, Dashboard, and Prioritization; create/edit and Mature Activity banners summarize visible-field filters. Added explicit summary wording for every shared filter, including hierarchical purpose, involved-function scope, ownership, status, product, search, and date ranges.
+- Financial view: Added selectable savings, CAPEX, OPEX, and revenue metrics; monthly/yearly intervals; division or initiating-function stacks; and period/cumulative totals. Values assigned to multiple divisions, functions, PMTs, or product lines remain in one unallocated category rather than being duplicated. Each graph has a data-table alternative.
+- Files changed: `app/templates/pmt/portfolio.html`, `app/templates/pmt/prioritization.html`, `app/templates/pmt/activity_form.html`, `app/templates/pmt/mature.html`, `frontend/src/main.js`, `frontend/src/styles/main.scss`, `package.json`, `package-lock.json`, `tests/test_pmt.py`, `docs/pmt.md`, `docs/style-guide.md`, and this context.
+- Verification: 111 pytest tests passed with 89.58% app coverage; Ruff lint/format, both djLint checks, and `npm run check` passed. The Vite production build includes Chart.js; existing static font and icon references remain runtime-resolved as before. Dashboard and complete filter-key coverage are included in the full suite.
+- Live check: Filtered Flask dashboard and Vite entry returned HTTP 200; the rendered route includes four chart widgets, a single month track with two handles and a centered range label, four measure selectors, and serialized active-filter data. Graphical interaction and screenshot verification were not available in this session.
+- Remaining: Verify chart selection, slider interaction, theme rendering, and responsive layout in a real browser. Approved financial allocation rules, lifecycle breakdown, other-cost metric, and duplicate-record warnings remain open.
 
 ### 2026-12-10 — Editable maturity fixtures and readiness
 
@@ -201,7 +212,7 @@ No SQLite, runtime Excel, operational localStorage persistence, Azure SQL, produ
 
 ### Frontend
 
-- Goal: complete live browser verification of create, role, lifecycle, prioritization, comparison, and localStorage persistence; then refine responsive verification and add component-level purpose/theme/browser behavior tests.
+- Goal: complete live browser verification of dashboard chart customization, date range, financial views, create, role, lifecycle, prioritization, comparison, and localStorage persistence; then refine responsive verification and add component-level purpose/theme/browser behavior tests.
 - Dependencies: Node.js 22 and installed npm dependencies.
 - Likely files: frontend/src/main.js, frontend/src/styles/main.scss, app/templates/pmt.
 - Recommended owner: Developer A.

@@ -58,7 +58,8 @@
         <option value="{{ value }}" selected>{{ value }}</option>
       {% endif %}
       {% for option in options %}
-        <option value="{{ option }}" {% if value == option %}selected{% endif %}>{{ option }}</option>
+        <option value="{{ option }}"
+                {% if value == option %}selected{% endif %}>{{ option }}</option>
       {% endfor %}
     </select>
   </div>
@@ -71,6 +72,17 @@
     <div class="container">
       <p class="page-context">Maintenance Activity</p>
       <h1>{{ 'Create' if mode == 'create' else 'Edit' }} Maintenance Activity</h1>
+      <section class="pmt-dashboard-filter-summary pmt-form-filter-summary"
+               data-form-filter-summary
+               aria-live="polite"
+               aria-atomic="true"
+               hidden>
+        <div>
+          <p class="pmt-dashboard-filter-summary__eyebrow">Visible fields</p>
+          <p class="pmt-dashboard-filter-summary__sentence"
+             data-form-filter-sentence></p>
+        </div>
+      </section>
     </div>
   </section>
   <section class="content-section">
@@ -80,7 +92,7 @@
             class="pmt-form"
             data-mode="{{ mode }}"
             data-lifecycle="{{ activity.lifecycle if activity else 'IL1.1' }}">
-        {% if mode == 'edit' %}
+        {% if mode == "edit" %}
           <input type="hidden" name="version" value="{{ activity.version }}">
         {% endif %}
         {% if errors %}
@@ -103,7 +115,10 @@
                 <label class="form-label" for="description">
                   Description <span class="field-required" aria-label="required" hidden>*</span>
                 </label>
-                <textarea class="form-control" id="description" name="description" rows="3">{{ activity.description if activity else '' }}</textarea>
+                <textarea class="form-control"
+                          id="description"
+                          name="description"
+                          rows="3">{{ activity.description if activity else '' }}</textarea>
               </div>
               {{ select_field('Purpose Level 1', 'purpose1', 'purpose_level_1', purpose_hierarchy, phase='IL1.1', lock='IL2') }}
               <div class="col-md-6 pmt-data-field"
@@ -161,7 +176,7 @@
                        readonly>
               </div>
               {{ select_field('Initiating function', 'function', 'initiating_function', functions, phase='IL1.1', lock='IL1.2') }}
-              {% if mode == 'create' %}
+              {% if mode == "create" %}
                 <div class="col-md-6 pmt-data-field" data-lock-from="IL5">
                   <label class="form-label" for="driver">Activity driver</label>
                   <input class="form-control"

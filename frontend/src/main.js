@@ -1,4 +1,5 @@
 import "./styles/main.scss";
+import Chart from "chart.js/auto";
 
 const THEME_KEY = "GF-PMTT-theme";
 const LIGHT_THEME = "light";
@@ -225,163 +226,604 @@ function initializePortfolioDashboard() {
   if (!source) return;
 
   const activities = JSON.parse(source.textContent);
-  const pieColors = ["#11497b", "#47a6ff", "#4aa22c", "#f6aa33", "#e33353", "#bfd3e3"];
+  const filterSource = document.querySelector("#portfolio-filter-summary-data");
+  const portfolioFilters = filterSource ? JSON.parse(filterSource.textContent) : {};
+  const purposeSource = document.querySelector("#portfolio-purpose-data");
+  const purposeHierarchy = purposeSource ? JSON.parse(purposeSource.textContent) : {};
+  const filterLabels = {
+    search: "Search",
+    lifecycle: "Lifecycle",
+    priority: "Priority",
+    complexity: "Complexity",
+    initiating_function: "Initiating function",
+    activity_status: "Activity status",
+    product_numbers: "Product number",
+    purchasing_function: "Purchasing function",
+    category_manager: "Category manager",
+    driver: "Activity driver",
+    functions: "Functions involved",
+    divisions: "Divisions involved",
+    pmts: "PMTs involved",
+    product_lines: "Product lines involved",
+    purpose1: "Purpose Level 1",
+    purpose2: "Purpose Level 2",
+  };
+  const filterSummary = document.querySelector("[data-dashboard-filter-summary]");
+  const filterSentence = document.querySelector("[data-dashboard-filter-sentence]");
+  const filterList = document.querySelector("[data-dashboard-filter-list]");
+  const chartColors = [
+    "#11497b",
+    "#47a6ff",
+    "#4aa22c",
+    "#f6aa33",
+    "#e33353",
+    "#00a9ce",
+    "#7b6e52",
+    "#687c8b",
+    "#b0c84a",
+    "#d16b32",
+  ];
+  const dimensionLabels = {
+    lifecycle: "Lifecycle",
+    activity_status: "Activity status",
+    prioritization_status: "Priority",
+    complexity: "Complexity",
+    initiating_function: "Initiating function",
+    purpose_level_1: "Purpose Level 1",
+    purpose_level_2: "Purpose Level 2",
+    divisions_involved: "Division",
+    functions_involved: "Function involved",
+    pmts_involved: "PMT",
+    product_lines_involved: "Product line",
+  };
+  const measureLabels = {
+    activities: "Activities",
+    saving: "Savings",
+    capex: "CAPEX",
+    opex: "OPEX",
+    revenue: "Revenue",
+  };
+  const monthFor = (value) => {
+    const month = String(value || "").slice(0, 7);
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : "";
+  };
+  const observedMonths = [
+    ...new Set(
+      activities.map((activity) => monthFor(activity.financial_impact_date)).filter(Boolean),
+    ),
+  ].sort();
+  const dateMonths = [];
+  if (observedMonths.length) {
+    const [firstYear, firstMonth] = observedMonths[0].split("-").map(Number);
+    const [lastYear, lastMonth] = observedMonths.at(-1).split("-").map(Number);
+    const firstOrdinal = firstYear * 12 + firstMonth - 1;
+    const lastOrdinal = lastYear * 12 + lastMonth - 1;
+    for (let ordinal = firstOrdinal; ordinal <= lastOrdinal; ordinal += 1) {
+      const year = Math.floor(ordinal / 12);
+      const month = (ordinal % 12) + 1;
+      dateMonths.push(`${year}-${String(month).padStart(2, "0")}`);
+    }
+  }
+  const startRange = document.querySelector("[data-date-range-start]");
+  const endRange = document.querySelector("[data-date-range-end]");
+  const dateStatus = document.querySelector("[data-date-range-status]");
+  const dateRangeLabel = document.querySelector("[data-date-range-label]");
+  const rangeSelection = document.querySelector("[data-month-range-selection]");
+  const rangeTrack = document.querySelector(".pmt-month-range__track");
+  const startLabel = document.querySelector("[data-date-range-start-label]");
+  const endLabel = document.querySelector("[data-date-range-end-label]");
+  const dateReset = document.querySelector("[data-date-range-reset]");
+  const dateKey = "GF-PMTT-dashboard-date-range";
+  let startIndex = 0;
+  let endIndex = Math.max(0, dateMonths.length - 1);
 
-  function counts(field) {
-    const result = {};
-    activities.forEach((activity) => {
-      const value = activity[field] || "Unknown";
-      result[value] = (result[value] || 0) + 1;
-    });
-    return result;
+  function readPreference(key) {
+    try {
+      return JSON.parse(window.localStorage.getItem(key) || "null");
+    } catch {
+      return null;
+    }
   }
 
-  function drawPie(pie, legend, data, onSliceClick) {
-    const entries = Object.entries(data);
-    const total = entries.reduce((sum, entry) => sum + entry[1], 0);
-    let position = 0;
-    const segments = entries.map((entry, index) => {
-      const start = position;
-      position += total ? (entry[1] / total) * 360 : 0;
-      return `${pieColors[index % pieColors.length]} ${start}deg ${position}deg`;
-    });
-    pie.style.background = segments.length ? `conic-gradient(${segments.join(",")})` : "#e9f1f7";
-    legend.replaceChildren();
-    entries.forEach(([label, count], index) => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "pmt-pie-legend-item";
-      const swatch = document.createElement("span");
-      swatch.style.background = pieColors[index % pieColors.length];
-      const name = document.createElement("b");
-      name.textContent = label;
-      const number = document.createElement("strong");
-      number.textContent = count;
-      item.append(swatch, name, number);
-      item.addEventListener("click", () => onSliceClick?.(label));
-      legend.append(item);
+  function savePreference(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      return;
+    }
+  }
+
+  const savedRange = readPreference(dateKey);
+  if (savedRange && dateMonths.length) {
+    const savedStart = dateMonths.indexOf(savedRange.start);
+    const savedEnd = dateMonths.indexOf(savedRange.end);
+    if (savedStart >= 0) startIndex = savedStart;
+    if (savedEnd >= 0) endIndex = savedEnd;
+    if (startIndex > endIndex) startIndex = endIndex;
+  }
+
+  function monthLabel(month) {
+    if (!month) return "No dates";
+    const [year, value] = month.split("-").map(Number);
+    return new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(
+      new Date(year, value - 1, 1),
+    );
+  }
+
+  function updateDateControls() {
+    if (!startRange || !endRange) return;
+    const lastIndex = Math.max(0, dateMonths.length - 1);
+    startRange.min = "0";
+    startRange.max = String(lastIndex);
+    endRange.min = "0";
+    endRange.max = String(lastIndex);
+    startRange.value = String(startIndex);
+    endRange.value = String(endIndex);
+    startRange.setAttribute("aria-valuetext", monthLabel(dateMonths[startIndex]));
+    endRange.setAttribute("aria-valuetext", monthLabel(dateMonths[endIndex]));
+    const trackWidth = rangeTrack.clientWidth;
+    const startPosition = lastIndex ? (startIndex / lastIndex) * trackWidth : 0;
+    const endPosition = lastIndex ? (endIndex / lastIndex) * trackWidth : 0;
+    rangeSelection.style.left = `${startPosition}px`;
+    rangeSelection.style.width = `${endPosition - startPosition}px`;
+    dateRangeLabel.textContent = dateMonths.length
+      ? `${monthLabel(dateMonths[startIndex])} - ${monthLabel(dateMonths[endIndex])}`
+      : "No dates available";
+    startRange.disabled = !dateMonths.length;
+    endRange.disabled = !dateMonths.length;
+    dateReset.disabled = !dateMonths.length || (startIndex === 0 && endIndex === lastIndex);
+    startLabel.textContent = monthLabel(dateMonths[startIndex]);
+    endLabel.textContent = monthLabel(dateMonths[endIndex]);
+    const narrowed = startIndex !== 0 || endIndex !== lastIndex;
+    dateStatus.textContent = !dateMonths.length
+      ? "No valid financial impact dates are available."
+      : narrowed
+        ? `${monthLabel(dateMonths[startIndex])} to ${monthLabel(dateMonths[endIndex])}; activities without a valid impact month are excluded.`
+        : "All dates are shown, including activities without a valid impact month.";
+  }
+
+  function filteredActivities() {
+    const narrowed =
+      dateMonths.length > 0 && (startIndex !== 0 || endIndex !== dateMonths.length - 1);
+    if (!narrowed) return activities;
+    const firstMonth = dateMonths[startIndex];
+    const lastMonth = dateMonths[endIndex];
+    return activities.filter((activity) => {
+      const month = monthFor(activity.financial_impact_date);
+      return month && month >= firstMonth && month <= lastMonth;
     });
   }
 
-  const functionPie = document.querySelector('[data-pie="function"]');
-  const functionLegend = document.querySelector('[data-legend="function"]');
-  if (functionPie && functionLegend)
-    drawPie(functionPie, functionLegend, counts("initiating_function"));
-
-  const purposePie = document.querySelector('[data-pie="purpose"]');
-  const purposeLegend = document.querySelector('[data-legend="purpose"]');
-  const purposeBack = document.querySelector(".pmt-pie-back");
-  let selectedPurpose = "";
-
-  function renderPurposePie() {
-    const data = {};
-    activities.forEach((activity) => {
-      const value = selectedPurpose
-        ? activity.purpose_level_1 === selectedPurpose
-          ? activity.purpose_level_2 || "Unknown"
-          : null
-        : activity.purpose_level_1 || "Unknown";
-      if (value) data[value] = (data[value] || 0) + 1;
+  function activePortfolioFilters() {
+    return Object.entries(portfolioFilters).flatMap(([name, value]) => {
+      if (name === "search_fields" || !filterLabels[name]) return [];
+      const selectedValues = Array.isArray(value)
+        ? value.filter(Boolean)
+        : String(value || "").trim()
+          ? [String(value).trim()]
+          : [];
+      if (!selectedValues.length) return [];
+      const label =
+        name === "search" && portfolioFilters.search_fields?.length
+          ? `Search (${portfolioFilters.search_fields.join(", ")})`
+          : filterLabels[name];
+      return [{ name, label, values: selectedValues, value: naturalJoin(selectedValues) }];
     });
-    drawPie(purposePie, purposeLegend, data, (label) => {
-      if (!selectedPurpose) {
-        selectedPurpose = label;
-        purposeBack.hidden = false;
-        renderPurposePie();
+  }
+
+  function naturalJoin(values) {
+    if (values.length < 2) return values[0] || "";
+    if (values.length === 2) return `${values[0]} and ${values[1]}`;
+    return `${values.slice(0, -1).join(", ")}, and ${values.at(-1)}`;
+  }
+
+  function renderFilterSummary(selectedActivities, rangeDescription = "") {
+    if (!filterSummary) return;
+    const activeFilters = activePortfolioFilters();
+    const hasDateRange = Boolean(rangeDescription);
+    filterSummary.hidden = !activeFilters.length && !hasDateRange;
+    const resultCount = document.querySelector("[data-portfolio-result-count]");
+    if (resultCount) resultCount.hidden = !filterSummary.hidden;
+    filterList.replaceChildren();
+    activeFilters.forEach(({ label, value }) => {
+      const item = document.createElement("li");
+      item.textContent = `${label}: ${value}`;
+      filterList.append(item);
+    });
+    if (hasDateRange) {
+      const item = document.createElement("li");
+      item.textContent = `Date range: ${rangeDescription}`;
+      filterList.append(item);
+    }
+
+    const count = selectedActivities.length;
+    const filterValues = Object.fromEntries(activeFilters.map((filter) => [filter.name, filter]));
+    const purpose1 = filterValues.purpose1?.values || [];
+    const purpose2 = filterValues.purpose2?.values || [];
+    const purposeDescription = purpose2.length
+      ? naturalJoin(
+          purpose2.map((value) => {
+            const parent =
+              purpose1.find((selected) => purposeHierarchy[selected]?.includes(value)) ||
+              Object.entries(purposeHierarchy).find(([, values]) => values.includes(value))?.[0];
+            return parent ? `${parent}: ${value}` : value;
+          }),
+        )
+      : naturalJoin(purpose1);
+    const complexity = filterValues.complexity?.value || "";
+    const activityNoun = count === 1 ? "activity" : "activities";
+    const typeDescription = purposeDescription || complexity;
+    const complexityPrefix = complexity && purposeDescription ? `${complexity} ` : "";
+    let sentence = `${count} ${complexityPrefix}${typeDescription ? `${typeDescription} ` : ""}${activityNoun}`;
+    const relations = [];
+    const addRelation = (name, prefix, suffix = "") => {
+      const selected = filterValues[name];
+      if (selected) relations.push(`${prefix}${selected.value}${suffix}`);
+    };
+
+    addRelation("functions", "within ");
+    addRelation("initiating_function", "from ");
+    addRelation("divisions", "in ");
+    addRelation("pmts", "managed by ");
+    const productLines = filterValues.product_lines;
+    if (productLines) {
+      const noun = productLines.values.length === 1 ? "product line" : "product lines";
+      relations.push(`for ${noun} ${productLines.value}`);
+    }
+    addRelation("lifecycle", "at ");
+    addRelation("priority", "with priority ");
+    addRelation("activity_status", "with status ");
+    addRelation("product_numbers", "affecting product numbers ");
+    addRelation("purchasing_function", "handled by ");
+    addRelation("category_manager", "managed by ");
+    addRelation("driver", "driven by ");
+    const search = filterValues.search;
+    if (search) {
+      const fields = portfolioFilters.search_fields?.length
+        ? naturalJoin(portfolioFilters.search_fields)
+        : "ID, title, or description";
+      relations.push(`matching “${search.value}” in ${fields}`);
+    }
+    if (hasDateRange) relations.push(rangeDescription);
+
+    if (relations.length === 1) sentence += ` ${relations[0]}`;
+    else if (relations.length > 1) sentence += `, ${relations.join(", ")}`;
+    filterSentence.textContent = `${sentence}.`;
+  }
+
+  const widgets = [...document.querySelectorAll("[data-dashboard-widget]")];
+  if (!widgets.length) {
+    renderFilterSummary(activities);
+    return;
+  }
+
+  const chartKey = "GF-PMTT-dashboard-widgets";
+  const chartPreference = readPreference(chartKey) || {};
+  const chartInstances = new Map();
+
+  function renderWidget(widget, selectedActivities, index) {
+    const dimension = widget.querySelector("[data-chart-dimension]");
+    const measure = widget.querySelector("[data-chart-measure]");
+    const type = widget.querySelector("[data-chart-type]");
+    const canvas = widget.querySelector("[data-dashboard-canvas]");
+    const title = widget.querySelector("[data-dashboard-title]");
+    const empty = widget.querySelector("[data-dashboard-empty]");
+    const table = widget.querySelector("[data-dashboard-table]");
+    const tableLabel = widget.querySelector("[data-dashboard-data-label]");
+    const tableValueLabel = widget.querySelector("[data-dashboard-value-label]");
+    const saved = chartPreference[index];
+    if (
+      saved?.dimension &&
+      [...dimension.options].some((option) => option.value === saved.dimension)
+    )
+      dimension.value = saved.dimension;
+    if (saved?.type && [...type.options].some((option) => option.value === saved.type))
+      type.value = saved.type;
+    if (saved?.measure && [...measure.options].some((option) => option.value === saved.measure))
+      measure.value = saved.measure;
+
+    const dimensionLabel = dimensionLabels[dimension.value] || dimension.value;
+    const measureLabel = measureLabels[measure.value];
+    const valueLabel = measure.value === "activities" ? "Activities" : `${measureLabel} total`;
+    title.textContent = `${measureLabel} by ${dimensionLabel}`;
+    tableLabel.textContent = dimensionLabel;
+    tableValueLabel.textContent = valueLabel;
+    canvas.setAttribute("aria-label", `${measureLabel} by ${dimensionLabel} chart`);
+    const totals = new Map();
+    selectedActivities.forEach((activity) => {
+      const amount =
+        measure.value === "activities"
+          ? 1
+          : {
+              saving: activity.estimated_saving_runrate,
+              capex: activity.capex,
+              opex: activity.opex,
+              revenue: activity.revenue_impacted,
+            }[measure.value];
+      if (
+        amount === null ||
+        amount === undefined ||
+        amount === "" ||
+        !Number.isFinite(Number(amount))
+      )
+        return;
+      const raw = activity[dimension.value];
+      const values = Array.isArray(raw) ? raw : [raw];
+      const labels = values.filter(
+        (value) => value !== null && value !== undefined && String(value),
+      );
+      let categories = labels.length ? labels.map(String) : ["Unassigned"];
+      if (measure.value !== "activities" && categories.length > 1) {
+        const unallocatedLabels = {
+          divisions_involved: "Multiple divisions (unallocated)",
+          functions_involved: "Multiple functions (unallocated)",
+          pmts_involved: "Multiple PMTs (unallocated)",
+          product_lines_involved: "Multiple product lines (unallocated)",
+        };
+        categories = [unallocatedLabels[dimension.value] || "Multiple values (unallocated)"];
       }
+      categories.forEach((category) => {
+        totals.set(category, (totals.get(category) || 0) + Number(amount));
+      });
     });
-  }
+    const entries = [...totals.entries()].sort(
+      (first, second) => second[1] - first[1] || first[0].localeCompare(second[0]),
+    );
+    const existing = chartInstances.get(canvas);
+    if (existing) existing.destroy();
+    canvas.hidden = entries.length === 0;
+    empty.hidden = entries.length > 0;
+    empty.textContent =
+      measure.value === "activities"
+        ? "No matching activities."
+        : `No ${measureLabel.toLowerCase()} values in this date range.`;
+    table.replaceChildren();
+    entries.forEach(([name, count]) => {
+      const row = document.createElement("tr");
+      const nameCell = document.createElement("th");
+      nameCell.scope = "row";
+      nameCell.textContent = name;
+      const countCell = document.createElement("td");
+      countCell.textContent = Number(count).toLocaleString();
+      row.append(nameCell, countCell);
+      table.append(row);
+    });
+    if (!entries.length) return;
 
-  purposeBack?.addEventListener("click", () => {
-    selectedPurpose = "";
-    purposeBack.hidden = true;
-    renderPurposePie();
-  });
-  if (purposePie && purposeLegend) renderPurposePie();
+    const textColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--bs-body-color")
+      .trim();
+    const isBar = type.value === "bar";
+    const chart = new Chart(canvas, {
+      type: type.value,
+      data: {
+        labels: entries.map(([name]) => name),
+        datasets: [
+          {
+            data: entries.map(([, value]) => value),
+            backgroundColor: entries.map(
+              (_, colorIndex) => chartColors[colorIndex % chartColors.length],
+            ),
+            borderColor: getComputedStyle(document.documentElement)
+              .getPropertyValue("--app-surface")
+              .trim(),
+            borderWidth: type.value === "doughnut" || type.value === "pie" ? 2 : 0,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: "y",
+        plugins: {
+          legend: {
+            display: !isBar,
+            position: "bottom",
+            labels: { color: textColor, boxWidth: 12, padding: 14 },
+          },
+        },
+        scales: isBar
+          ? {
+              x: {
+                beginAtZero: true,
+                ticks: {
+                  precision: measure.value === "activities" ? 0 : undefined,
+                  color: textColor,
+                  callback: (value) => Number(value).toLocaleString(),
+                },
+                grid: { color: "#bfd3e355" },
+              },
+              y: { ticks: { color: textColor }, grid: { display: false } },
+            }
+          : {},
+      },
+    });
+    chartInstances.set(canvas, chart);
+  }
 
   const metric = document.querySelector("#financialMetric");
-  const group = document.querySelector("#financialGroup");
-  const from = document.querySelector("#financialFrom");
-  const to = document.querySelector("#financialTo");
+  const interval = document.querySelector("#financialInterval");
+  const split = document.querySelector("#financialSplit");
   const mode = document.querySelector("#financialMode");
-  const modeControl = document.querySelector("#financialModeControl");
   const records = document.querySelector("#financialRecords");
   const excluded = document.querySelector("#financialExcluded");
   const message = document.querySelector("#financialMessage");
-  const bars = document.querySelector("#financialBars");
+  const financialCanvas = document.querySelector("#financialChart");
+  const financialTable = document.querySelector("#financialTable");
+  let financialChart;
 
-  function renderFinancial() {
-    if (!bars || !metric || !group) return;
-    const totals = {};
-    const isTime = group.value === "year" || group.value === "month";
+  function renderFinancial(selectedActivities) {
+    const totals = new Map();
+    const plottedPeriods = new Set();
     let plotted = 0;
-    modeControl.hidden = !isTime;
-    bars.replaceChildren();
-    if (from.value && to.value && from.value > to.value) {
-      records.textContent = "0";
-      excluded.textContent = activities.length;
-      message.textContent = "The start month must be on or before the end month.";
-      return;
-    }
-    activities.forEach((activity) => {
-      const value = {
+    selectedActivities.forEach((activity) => {
+      const amount = {
         saving: activity.estimated_saving_runrate,
         capex: activity.capex,
         opex: activity.opex,
         revenue: activity.revenue_impacted,
       }[metric.value];
-      if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)))
+      if (
+        amount === null ||
+        amount === undefined ||
+        amount === "" ||
+        !Number.isFinite(Number(amount))
+      )
         return;
-
-      const impactMonth = String(activity.financial_impact_date || "").slice(0, 7);
-      if ((isTime || from.value || to.value) && !/^\d{4}-(0[1-9]|1[0-2])$/.test(impactMonth))
-        return;
-      if (from.value && impactMonth < from.value) return;
-      if (to.value && impactMonth > to.value) return;
-
-      let label = "Unknown";
-      if (group.value === "year") label = impactMonth.slice(0, 4) || "Unknown";
-      if (group.value === "month") label = impactMonth || "Unknown";
-      if (group.value === "division") label = activity.divisions_involved?.join(", ") || "Unknown";
-      if (group.value === "function") label = activity.initiating_function || "Unknown";
-      totals[label] = (totals[label] || 0) + Number(value);
+      const impactMonth = monthFor(activity.financial_impact_date);
+      if (!impactMonth) return;
+      const period = interval.value === "year" ? impactMonth.slice(0, 4) : impactMonth;
+      const divisions = Array.isArray(activity.divisions_involved)
+        ? activity.divisions_involved
+        : [];
+      const category =
+        split.value === "division"
+          ? divisions.length > 1
+            ? "Multiple divisions (unallocated)"
+            : divisions[0] || "Unassigned"
+          : activity.initiating_function || "Unassigned";
+      if (!totals.has(period)) totals.set(period, new Map());
+      const periodTotals = totals.get(period);
+      periodTotals.set(category, (periodTotals.get(category) || 0) + Number(amount));
+      plottedPeriods.add(period);
       plotted += 1;
     });
 
+    const periods = [...plottedPeriods].sort();
+    const categories = [
+      ...new Set([...totals.values()].flatMap((values) => [...values.keys()])),
+    ].sort();
+    const cumulative = mode.value === "cumulative";
+    const datasets = categories.map((category, colorIndex) => {
+      let runningTotal = 0;
+      return {
+        label: category,
+        data: periods.map((period) => {
+          const value = totals.get(period)?.get(category) || 0;
+          runningTotal += value;
+          return cumulative ? runningTotal : value;
+        }),
+        backgroundColor: chartColors[colorIndex % chartColors.length],
+        borderColor: chartColors[colorIndex % chartColors.length],
+        borderWidth: 1,
+      };
+    });
     records.textContent = plotted.toLocaleString();
-    excluded.textContent = (activities.length - plotted).toLocaleString();
+    excluded.textContent = (selectedActivities.length - plotted).toLocaleString();
     message.textContent = plotted ? "" : "No records with a valid value and selected date range.";
-    const entries = Object.entries(totals).sort((first, second) =>
-      isTime ? first[0].localeCompare(second[0]) : second[1] - first[1],
-    );
-    if (isTime && mode.value === "cumulative") {
-      let total = 0;
-      entries.forEach((entry) => {
-        total += entry[1];
-        entry[1] = total;
+    financialTable.replaceChildren();
+    periods.forEach((period, periodIndex) => {
+      categories.forEach((category, categoryIndex) => {
+        const row = document.createElement("tr");
+        const periodCell = document.createElement("td");
+        periodCell.textContent = period;
+        const categoryCell = document.createElement("td");
+        categoryCell.textContent = category;
+        const amountCell = document.createElement("td");
+        amountCell.textContent = Number(datasets[categoryIndex].data[periodIndex]).toLocaleString();
+        row.append(periodCell, categoryCell, amountCell);
+        financialTable.append(row);
       });
-    }
-    const max = Math.max(...entries.map((entry) => entry[1]), 1);
-    entries.forEach(([label, value]) => {
-      const row = document.createElement("div");
-      row.className = "pmt-financial-bar";
-      const name = document.createElement("span");
-      name.textContent = label;
-      const track = document.createElement("div");
-      const bar = document.createElement("i");
-      bar.style.width = `${Math.max(0, (value / max) * 100)}%`;
-      const amount = document.createElement("strong");
-      amount.textContent = value.toLocaleString();
-      track.append(bar);
-      row.append(name, track, amount);
-      bars.append(row);
+    });
+    if (financialChart) financialChart.destroy();
+    financialCanvas.hidden = periods.length === 0;
+    if (!periods.length) return;
+
+    const textColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--bs-body-color")
+      .trim();
+    financialChart = new Chart(financialCanvas, {
+      type: "bar",
+      data: { labels: periods, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "bottom", labels: { color: textColor, boxWidth: 12, padding: 14 } },
+          tooltip: {
+            callbacks: {
+              label: (context) => `${context.dataset.label}: ${context.parsed.y.toLocaleString()}`,
+            },
+          },
+        },
+        scales: {
+          x: { stacked: true, ticks: { color: textColor }, grid: { display: false } },
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: { color: textColor },
+            grid: { color: "#bfd3e355" },
+          },
+        },
+      },
     });
   }
 
-  [metric, group, from, to, mode].forEach((element) =>
-    element?.addEventListener("change", renderFinancial),
+  function renderDashboard() {
+    updateDateControls();
+    const selectedActivities = filteredActivities();
+    widgets.forEach((widget, index) => renderWidget(widget, selectedActivities, index));
+    renderFinancial(selectedActivities);
+    const count = document.querySelector("[data-dashboard-activity-count]");
+    if (count)
+      count.textContent = `${selectedActivities.length} activities in the selected date range`;
+    const narrowedDateRange =
+      dateMonths.length > 0 && (startIndex !== 0 || endIndex !== dateMonths.length - 1);
+    const rangeDescription = narrowedDateRange
+      ? `from ${monthLabel(dateMonths[startIndex])} to ${monthLabel(dateMonths[endIndex])}`
+      : "";
+    renderFilterSummary(selectedActivities, rangeDescription);
+  }
+
+  widgets.forEach((widget, index) => {
+    widget
+      .querySelectorAll("[data-chart-dimension], [data-chart-measure], [data-chart-type]")
+      .forEach((control) => {
+        control.addEventListener("change", () => {
+          chartPreference[index] = {
+            dimension: widget.querySelector("[data-chart-dimension]").value,
+            measure: widget.querySelector("[data-chart-measure]").value,
+            type: widget.querySelector("[data-chart-type]").value,
+          };
+          savePreference(chartKey, chartPreference);
+          renderDashboard();
+        });
+      });
+  });
+  [metric, interval, split, mode].forEach((control) =>
+    control.addEventListener("change", renderDashboard),
   );
-  renderFinancial();
+  function activateRangeHandle(activeHandle) {
+    startRange.style.zIndex = activeHandle === startRange ? "4" : "2";
+    endRange.style.zIndex = activeHandle === endRange ? "4" : "2";
+  }
+  [startRange, endRange].forEach((handle) => {
+    handle.addEventListener("pointerdown", () => activateRangeHandle(handle));
+    handle.addEventListener("focus", () => activateRangeHandle(handle));
+  });
+  startRange?.addEventListener("input", () => {
+    startIndex = Math.min(Number(startRange.value), endIndex);
+    startRange.value = String(startIndex);
+    savePreference(dateKey, { start: dateMonths[startIndex], end: dateMonths[endIndex] });
+    renderDashboard();
+  });
+  endRange?.addEventListener("input", () => {
+    endIndex = Math.max(Number(endRange.value), startIndex);
+    endRange.value = String(endIndex);
+    savePreference(dateKey, { start: dateMonths[startIndex], end: dateMonths[endIndex] });
+    renderDashboard();
+  });
+  dateReset?.addEventListener("click", () => {
+    startIndex = 0;
+    endIndex = Math.max(0, dateMonths.length - 1);
+    savePreference(dateKey, { start: dateMonths[startIndex], end: dateMonths[endIndex] });
+    renderDashboard();
+  });
+  new MutationObserver(renderDashboard).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-bs-theme"],
+  });
+  renderDashboard();
 }
 
 initializePortfolioDashboard();
@@ -392,6 +834,8 @@ function initializeFormFilters() {
   const form = document.querySelector(".pmt-form");
   if (!group || !requirement || !form) return;
   const count = document.querySelector("[data-form-filter-count]");
+  const summary = document.querySelector("[data-form-filter-summary]");
+  const summarySentence = document.querySelector("[data-form-filter-sentence]");
   const clear = document.querySelector("[data-clear-form-filters]");
   const close = document.querySelector("[data-close-form-filters]");
 
@@ -425,6 +869,14 @@ function initializeFormFilters() {
       "aria-label",
       `${activeCount} active ${activeCount === 1 ? "filter" : "filters"}`,
     );
+    summary.hidden = activeCount === 0;
+    if (activeCount) {
+      const requirementText = requirement.value ? `${requirement.value} fields` : "fields";
+      const sectionText = group.value ? ` in ${group.value}` : "";
+      summarySentence.textContent = `Showing ${requirementText}${sectionText}.`;
+    } else {
+      summarySentence.textContent = "";
+    }
     const conditions = {
       complex: form.querySelector("#complexity")?.value === "Complex",
       "cost-out": form.querySelector("#purpose1")?.value === "Cost-out",
