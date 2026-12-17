@@ -20,8 +20,7 @@
         <ul data-dashboard-filter-list>
         </ul>
       </section>
-      <script id="portfolio-filter-summary-data"
-              type="application/json">{{ filters|tojson }}</script>
+      <script id="portfolio-filter-summary-data" type="application/json">{{ filters|tojson }}</script>
     </div>
   </section>
   <section class="content-section">
@@ -102,8 +101,7 @@
           <p>Clear filters or move an IL1 activity to IL2.</p>
         </div>
       {% endif %}
-      <a class="btn btn-outline-primary"
-         href="{{ url_for('pmt.compare') }}">Open comparison ({{ compare_count }}/2)</a>
+      <a class="btn btn-outline-primary" href="{{ url_for('pmt.compare') }}">Open comparison ({{ compare_count }}/2)</a>
     </div>
   </section>
   <script id="portfolio-dashboard-data" type="application/json">{{ activities|tojson }}</script>

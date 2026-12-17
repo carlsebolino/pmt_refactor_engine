@@ -45,6 +45,10 @@ Pressing Enter in a filter text field also applies the current selections.
 The prioritization queue additionally shows only IL2 activities; a conflicting lifecycle filter
 therefore produces an empty queue. Dashboard counts use the same filtered activities.
 
+The dashboard reads all 17 shared filter fields from the `portfolio-filter-summary-data` JSON
+script, including fields with no selection. The dashboard tests check the parsed keys and values
+so wrapping the script tag across lines does not change the result.
+
 The portfolio table shows each activity's lifecycle phase. Selecting a row opens a scrollable
 activity overlay without leaving the portfolio. Escape or the close button returns focus to the
 activity link. The direct detail page remains available for modified clicks, unsupported browsers,

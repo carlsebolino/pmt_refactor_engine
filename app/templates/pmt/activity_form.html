@@ -58,8 +58,7 @@
         <option value="{{ value }}" selected>{{ value }}</option>
       {% endif %}
       {% for option in options %}
-        <option value="{{ option }}"
-                {% if value == option %}selected{% endif %}>{{ option }}</option>
+        <option value="{{ option }}" {% if value == option %}selected{% endif %}>{{ option }}</option>
       {% endfor %}
     </select>
   </div>
@@ -115,10 +114,7 @@
                 <label class="form-label" for="description">
                   Description <span class="field-required" aria-label="required" hidden>*</span>
                 </label>
-                <textarea class="form-control"
-                          id="description"
-                          name="description"
-                          rows="3">{{ activity.description if activity else '' }}</textarea>
+                <textarea class="form-control" id="description" name="description" rows="3">{{ activity.description if activity else '' }}</textarea>
               </div>
               {{ select_field('Purpose Level 1', 'purpose1', 'purpose_level_1', purpose_hierarchy, phase='IL1.1', lock='IL2') }}
               <div class="col-md-6 pmt-data-field"

@@ -78,8 +78,7 @@
           {% if request.args.get("saved") == "save" %}
             <div class="alert alert-success" role="status">Changes saved.</div>
           {% elif request.args.get("saved") == "advance" %}
-            <div class="alert alert-success"
-                 role="status">Activity advanced to {{ activity.lifecycle }}.</div>
+            <div class="alert alert-success" role="status">Activity advanced to {{ activity.lifecycle }}.</div>
           {% endif %}
           {% if errors %}
             <div class="alert alert-danger" role="alert">
@@ -128,9 +127,7 @@
                 data-requirement-phase="{{ next_stage or activity.lifecycle }}"
                 data-maturity-check="{{ url_for('pmt.maturity_check', activity_id=activity.id) }}">
             <input type="hidden" name="version" value="{{ submitted_version }}">
-            {% if next_stage %}
-              <input type="hidden" name="target" value="{{ next_stage }}">
-            {% endif %}
+            {% if next_stage %}<input type="hidden" name="target" value="{{ next_stage }}">{% endif %}
             <fieldset class="pmt-maturity-fields"
                       {% if activity.is_legacy and not allow_legacy %}disabled{% endif %}>
               {{ self.activity_fields() }}

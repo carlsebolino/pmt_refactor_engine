@@ -1,3 +1,4 @@
+import json
 import re
 from dataclasses import asdict
 from io import BytesIO
@@ -779,6 +780,16 @@ def test_filters_persist_between_portfolio_and_prioritization(client):
         assert not any(state["pmt_filters"].values())
 
 
+def portfolio_json(page, script_id):
+    match = re.search(
+        rf'<script\s+id="{re.escape(script_id)}"\s+type="application/json">(.+?)</script>',
+        page,
+        re.DOTALL,
+    )
+    assert match, f"Missing JSON script: {script_id}"
+    return json.loads(match.group(1))
+
+
 def test_dashboard_aggregations_follow_shared_filters(client, app):
     client.get(
         "/pmt/portfolio",
@@ -789,14 +800,11 @@ def test_dashboard_aggregations_follow_shared_filters(client, app):
     counts = app.extensions["pmt_service"].aggregations(title="Customer")
     assert counts["lifecycle"] == {"IL2": 1}
     assert counts["status"] == {"Decision required": 1}
-    dashboard_data = response.data.split(
-        b'<script id="portfolio-dashboard-data" type="application/json">', 1
-    )[1].split(b"</script>", 1)[0]
-    assert b'"activity_status": "Decision required"' in dashboard_data
-    filter_data = response.data.split(
-        b'<script id="portfolio-filter-summary-data" type="application/json">', 1
-    )[1].split(b"</script>", 1)[0]
-    assert b'"search": "Customer"' in filter_data
+    page = response.get_data(as_text=True)
+    dashboard_data = portfolio_json(page, "portfolio-dashboard-data")
+    assert [item["activity_status"] for item in dashboard_data] == ["Decision required"]
+    filter_data = portfolio_json(page, "portfolio-filter-summary-data")
+    assert filter_data["search"] == "Customer"
 
 
 def test_dashboard_exposes_filter_summary_values(client):
@@ -808,22 +816,18 @@ def test_dashboard_exposes_filter_summary_values(client):
             "initiating_function": "Inline",
         },
     )
-    page = response.data
-    filter_data = page.split(
-        b'<script id="portfolio-filter-summary-data" type="application/json">', 1
-    )[1].split(b"</script>", 1)[0]
-
     assert response.status_code == 200
-    assert b"data-dashboard-filter-summary" in page
-    assert b'"initiating_function": "Inline"' in filter_data
+    page = response.get_data(as_text=True)
+    assert "data-dashboard-filter-summary" in page
+    filter_data = portfolio_json(page, "portfolio-filter-summary-data")
+    assert filter_data["initiating_function"] == "Inline"
 
 
 def test_dashboard_filter_summary_receives_all_filter_fields(client):
     response = client.get("/pmt/portfolio?view=dashboard")
-    filter_data = response.data.split(
-        b'<script id="portfolio-filter-summary-data" type="application/json">', 1
-    )[1].split(b"</script>", 1)[0]
-    filter_fields = (
+    assert response.status_code == 200
+    filter_data = portfolio_json(response.get_data(as_text=True), "portfolio-filter-summary-data")
+    filter_fields = {
         "search",
         "search_fields",
         "lifecycle",
@@ -841,11 +845,8 @@ def test_dashboard_filter_summary_receives_all_filter_fields(client):
         "product_lines",
         "purpose1",
         "purpose2",
-    )
-
-    assert response.status_code == 200
-    for field in filter_fields:
-        assert f'"{field}":'.encode() in filter_data
+    }
+    assert filter_fields <= filter_data.keys()
 
 
 def test_filter_summaries_are_inside_relevant_page_banners(client):
@@ -868,7 +869,7 @@ def test_filter_summaries_are_inside_relevant_page_banners(client):
     assert "data-dashboard-filter-summary" in banner(table)
     assert "data-dashboard-filter-summary" in banner(dashboard)
     assert "data-dashboard-filter-summary" in banner(prioritization)
-    assert '"search": "Customer"' in banner(table)
+    assert portfolio_json(banner(table), "portfolio-filter-summary-data")["search"] == "Customer"
     assert "data-form-filter-summary" in banner(create)
 
     client.post("/pmt/role", data={"role": "PMT Member"})

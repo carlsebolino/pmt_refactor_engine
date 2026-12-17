@@ -23,8 +23,7 @@
         <ul data-dashboard-filter-list>
         </ul>
       </section>
-      <script id="portfolio-filter-summary-data"
-              type="application/json">{{ filters|tojson }}</script>
+      <script id="portfolio-filter-summary-data" type="application/json">{{ filters|tojson }}</script>
     </div>
   </section>
   <section class="content-section">
@@ -37,12 +36,12 @@
                     btn-outline-primary
                   {% endif %}"
            href="{{ url_for('pmt.portfolio', view='table') }}">Table</a><a class="btn
-                                                                                  {% if view == 'dashboard' %}
-                                                                                    btn-primary
-                                                                                  {% else %}
-                                                                                    btn-outline-primary
-                                                                                  {% endif %}"
-                                                                           href="{{ url_for('pmt.portfolio', view='dashboard') }}">Dashboards</a>
+          {% if view == 'dashboard' %}
+            btn-primary
+          {% else %}
+            btn-outline-primary
+          {% endif %}"
+   href="{{ url_for('pmt.portfolio', view='dashboard') }}">Dashboards</a>
       </div>
       {% if view == "dashboard" %}
         <section class="pmt-dashboard pmt-dashboard-range"
@@ -104,8 +103,7 @@
                           class="form-select form-select-sm"
                           data-chart-dimension>
                     {% for value, label in dashboard_dimensions %}
-                      <option value="{{ value }}"
-                              {% if value == dimension %}selected{% endif %}>{{ label }}</option>
+                      <option value="{{ value }}" {% if value == dimension %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                   </select>
                   <label class="visually-hidden" for="dashboardMeasure{{ chart_index }}">
@@ -127,8 +125,7 @@
                           class="form-select form-select-sm"
                           data-chart-type>
                     <option value="bar">Bar</option>
-                    <option value="doughnut"
-                            {% if chart_index == 2 %}selected{% endif %}>Doughnut</option>
+                    <option value="doughnut" {% if chart_index == 2 %}selected{% endif %}>Doughnut</option>
                     <option value="pie" {% if chart_index == 4 %}selected{% endif %}>Pie</option>
                     <option value="polarArea">Polar area</option>
                   </select>
@@ -136,9 +133,7 @@
               </div>
               <div class="pmt-dashboard-chart">
                 <canvas role="img" data-dashboard-canvas></canvas>
-                <p class="pmt-dashboard-chart__empty"
-                   data-dashboard-empty
-                   hidden>No matching activities.</p>
+                <p class="pmt-dashboard-chart__empty" data-dashboard-empty hidden>No matching activities.</p>
               </div>
               <details class="pmt-dashboard-data">
                 <summary>View data table</summary>
@@ -146,8 +141,7 @@
                   <table class="table table-sm">
                     <thead>
                       <tr>
-                        <th scope="col"
-                            data-dashboard-data-label>{{ dimension|replace('_', ' ') |title }}</th>
+                        <th scope="col" data-dashboard-data-label>{{ dimension|replace('_', ' ') |title }}</th>
                         <th scope="col" data-dashboard-value-label>Activities</th>
                       </tr>
                     </thead>
@@ -277,8 +271,7 @@
           <div class="pmt-empty-state">
             <h2>No Maintenance Activities found</h2>
             <p>Clear filters or create a new Maintenance Activity.</p>
-            <a class="btn btn-primary"
-               href="{{ url_for('pmt.create_activity') }}">Create Maintenance Activity</a>
+            <a class="btn btn-primary" href="{{ url_for('pmt.create_activity') }}">Create Maintenance Activity</a>
           </div>
         {% endif %}
       {% endif %}
@@ -302,19 +295,15 @@
       <div class="pmt-activity-dialog__body">
         <p data-activity-dialog-status role="status"></p>
         <div data-activity-dialog-content></div>
-        <a class="btn btn-outline-primary"
-           data-activity-dialog-fallback
-           hidden>Open full details</a>
+        <a class="btn btn-outline-primary" data-activity-dialog-fallback hidden>Open full details</a>
       </div>
     </dialog>
   {% endif %}
   <script id="portfolio-dashboard-data" type="application/json">{{ activities|tojson }}</script>
   {% if created_activity %}
-    <script id="created-activity-data"
-            type="application/json">{{ created_activity|tojson }}</script>
+    <script id="created-activity-data" type="application/json">{{ created_activity|tojson }}</script>
   {% endif %}
   {% if deleted_activity_id %}
-    <script id="deleted-activity-data"
-            type="application/json">{{ deleted_activity_id|tojson }}</script>
+    <script id="deleted-activity-data" type="application/json">{{ deleted_activity_id|tojson }}</script>
   {% endif %}
 {% endblock content %}

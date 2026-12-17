@@ -47,6 +47,8 @@ GF_PMTT remains Flask + Jinja + Vite. The PMT feature is an `app/pmt` blueprint 
 
 ## Tests
 
+Dashboard tests parse the embedded JSON and check all 17 shared filter keys independently of line breaks between script attributes.
+
 Focused PMT tests cover roles, numeric zero, workbook purpose hierarchy, conditional requirements, field locks, lifecycle, priority history, rejection/deletion, route access, shared filters, portfolio, dashboards, comparison, create/edit, and the temporary deployed Admin default.
 
 ## Out of scope
